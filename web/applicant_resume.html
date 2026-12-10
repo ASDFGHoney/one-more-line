@@ -83,7 +83,7 @@ button{font:inherit}
 
 /* 제안 카드 안 */
 .oml-suggest-card .rs-quote{margin:8px 0 0;font-size:var(--oml-fs-xs);color:var(--oml-text-3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.oml-suggest-card .rs-reason,.oml-suggest-card .rs-cross{margin:8px 0 0;font-size:var(--oml-fs-xs);color:var(--oml-text-2)}
+.oml-suggest-card .rs-why,.oml-suggest-card .rs-reason,.oml-suggest-card .rs-cross{margin:8px 0 0;font-size:var(--oml-fs-xs);color:var(--oml-text-2)}
 .oml-suggest-card .rs-cross{color:var(--oml-text-1)}
 .oml-suggest-card .rs-ev{margin-top:8px}
 .oml-suggest-card .rs-perr{margin:8px 0 0;font-size:var(--oml-fs-xs);color:var(--oml-danger)}
@@ -464,6 +464,7 @@ function proposalCard(p, li){
   } else {
     var tx = h('p', 'oml-suggest-card__text'); fill(tx, p.sentence); el.appendChild(tx);
   }
+  if (p.why) el.appendChild(h('p', 'rs-why', '왜 이 줄에: ' + p.why));
   var evs = p.evidence || [];
   if (evs.length) {
     el.appendChild(evRow(evs[0]));
