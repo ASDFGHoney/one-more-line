@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ko" data-surface="applicant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One More Line · 공개 링크</title>
+<link rel="preload" href="/brand/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* 이 화면의 배치와 색은 모두 theme.css의 --oml-* 토큰만 쓴다. */
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+input[type=checkbox]{accent-color:var(--oml-accent);width:16px;height:16px;margin:0;flex:none}
+
+.shell{display:flex;flex-wrap:wrap;min-height:100vh}
+.appnav{flex:1 1 232px;max-width:232px;background:var(--oml-bg-0);border-right:1px solid var(--oml-line-1);padding:24px 14px;display:flex;flex-direction:column;gap:24px;position:sticky;top:0;align-self:flex-start;height:100vh;overflow:auto}
+.appnav .brand{display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.appnav .brand small{font-size:var(--oml-fs-xs);color:var(--oml-text-3)}
+.navgroup{display:flex;flex-direction:column;gap:4px}
+.navlink{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:var(--oml-r-2);color:var(--oml-text-2);text-decoration:none}
+.navlink:hover{background:var(--oml-surface-2);color:var(--oml-text-1)}
+.navlink[aria-current=page]{background:var(--oml-accent-dim);color:var(--oml-text-1);font-weight:500;box-shadow:inset 2px 0 0 var(--oml-accent)}
+.nav-set{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:var(--oml-r-2);color:var(--oml-text-3);text-decoration:none;font-size:var(--oml-fs-sm)}
+.nav-set:hover{color:var(--oml-text-1)}
+
+.main{flex:1 1 560px;min-width:0;max-width:1040px;padding:28px 32px 56px;display:flex;flex-direction:column;gap:20px}
+.pagehead h1{margin:2px 0 0;font-size:var(--oml-fs-xl);line-height:1.35;font-weight:600;letter-spacing:-.015em;color:var(--oml-text-1)}
+.lead{margin:8px 0 0;max-width:64ch;color:var(--oml-text-2);line-height:1.6;word-break:keep-all}
+.box{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.sec-t{font-weight:600;color:var(--oml-text-1)}
+.sub{font-size:var(--oml-fs-xs);color:var(--oml-text-3);line-height:1.55;word-break:keep-all}
+.sub2{font-size:var(--oml-fs-sm);color:var(--oml-text-2);line-height:1.55;word-break:keep-all}
+.caution{font-size:var(--oml-fs-xs);color:var(--oml-warn);background:var(--oml-warn-dim);border:1px solid color-mix(in srgb,var(--oml-warn) 35%,transparent);border-radius:var(--oml-r-2);padding:8px 10px}
+.lb{display:flex;gap:8px;align-items:center;min-height:26px;line-height:1.35;color:var(--oml-text-2)}
+
+/* 공개 상태 한 줄 */
+.stateline{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.stateline .grow{flex:1 1 280px;min-width:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--oml-neutral);margin-right:8px;vertical-align:1px}
+.dot.on{background:var(--oml-ok)}
+.addr{font-size:var(--oml-fs-sm);color:var(--oml-text-2);overflow-wrap:anywhere}
+
+/* 폼 */
+.formrow{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.formrow .oml-field{flex:1 1 180px}
+.formrow .oml-field.wide{flex:2 1 260px}
+select.oml-input{width:100%}
+
+/* 방금 만든 주소 */
+.made{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--oml-line-2);border-radius:var(--oml-r-3);background:var(--oml-surface-2)}
+.made .url{font-size:var(--oml-fs-lg);font-weight:600;line-height:1.45;color:var(--oml-text-1);overflow-wrap:anywhere;user-select:all}
+.made .r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* 링크 표 */
+.tbl{border-top:1px solid var(--oml-line-1)}
+.tr{display:grid;grid-template-columns:minmax(0,1.6fr) 76px 96px 104px minmax(0,1fr) 124px;gap:8px 16px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--oml-line-1);font-size:var(--oml-fs-sm);color:var(--oml-text-2)}
+.tr.head{font-size:var(--oml-fs-xs);color:var(--oml-text-3);padding:8px 4px}
+.tr .name{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--oml-text-1);text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.tr .name:hover,.tr.on .name{color:var(--oml-accent-strong)}
+.tr .name:focus-visible{outline:2px solid var(--oml-accent);outline-offset:2px;border-radius:4px}
+.tr.on{background:var(--oml-accent-dim)}
+.tr .acts{display:flex;gap:6px;justify-content:flex-end}
+.tr .k{display:none;font-size:var(--oml-fs-xs);color:var(--oml-text-3);margin-right:6px}
+details.closed > summary{cursor:pointer;color:var(--oml-text-3);font-size:var(--oml-fs-sm);padding:6px 0}
+
+/* 링크별 열람 기록 */
+.logrow{display:grid;grid-template-columns:112px 84px minmax(0,1fr) 64px;gap:6px 14px;padding:8px 4px;border-bottom:1px solid var(--oml-line-1);font-size:var(--oml-fs-sm);color:var(--oml-text-2)}
+.logrow .q{color:var(--oml-text-1);overflow-wrap:anywhere}
+
+#toast{position:fixed;right:16px;bottom:16px;max-width:min(420px,90vw);background:var(--oml-surface-3);color:var(--oml-text-1);border:1px solid var(--oml-line-2);padding:10px 14px;border-radius:var(--oml-r-2);z-index:50}
+#toast.err{color:var(--oml-warn);border-color:var(--oml-warn)}
+
+@media (max-width:860px){
+  .tr{grid-template-columns:1fr 1fr}
+  .tr.head{display:none}
+  .tr > :first-child,.tr .acts{grid-column:1 / -1}
+  .tr .acts{justify-content:flex-start}
+  .tr .k{display:inline}
+  .logrow{grid-template-columns:1fr 1fr}
+  .logrow .q{grid-column:1 / -1}
+}
+@media (max-width:760px){
+  .appnav{max-width:none;flex-basis:100%;position:static;height:auto}
+  .main{padding:20px 16px 40px}
+  .box{padding:16px}
+}
+</style>
+<link rel="stylesheet" href="/brand/theme.css">
+</head>
+<body>
+<div class="shell">
+
+<nav class="appnav" aria-label="앱 메뉴">
+<div class="brand">
+<div>One More Line</div>
+<small>지원자 앱 · 이 맥에서만 열림</small>
+</div>
+<div class="navgroup">
+<a class="navlink" href="/">1. 데이터와 공개 필터</a>
+<a class="navlink" href="/resume">2. 이력서 다듬기</a>
+<a class="navlink" href="/share" aria-current="page">3. 공개 링크</a>
+</div>
+<a href="/welcome" class="nav-set">설정 · 제공자와 기록 찾기</a>
+</nav>
+
+<main class="main">
+<header class="pagehead">
+<div class="oml-eyebrow">공개 링크</div>
+<h1>지원하는 곳마다 링크를 하나씩 만들기</h1>
+<p class="lead">링크가 곧 열쇠입니다. 만든 주소를 그 회사에 내는 이력서나 지원서의 링크 칸에 붙이면, 그 주소를 가진 사람만 공개한 기록에 질문할 수 있습니다. 누가 무엇을 물었는지는 링크별로 여기에 남습니다.</p>
+</header>
+
+<section id="state" class="oml-card box" aria-label="지금 공개 상태" aria-live="polite"></section>
+<section id="make" class="oml-card box" aria-label="새 링크 만들기" hidden></section>
+<section id="list" class="oml-card box" aria-label="링크 목록" hidden></section>
+<section id="log" class="oml-card box" aria-label="링크별 열람 기록" hidden></section>
+</main>
+</div>
+<div id="toast" role="alert" hidden></div>
+
+<script>
+'use strict';
+const S = {d: null, ov: null, made: null, sel: null, log: null, timer: null, busy: false};
+
+// ---------- 도우미 ----------
+const $ = id => document.getElementById(id);
+function add(e, kids) { for (const c of kids.flat(9)) { if (c == null || c === false) continue; e.append(c.nodeType ? c : String(c)); } return e; }
+function h(tag, a, ...kids) {
+  const e = document.createElement(tag);
+  for (const [n, v] of Object.entries(a || {})) {
+    if (v == null || v === false) continue;
+    if (n.startsWith('on')) e.addEventListener(n.slice(2), v);
+    else if (n === 'checked' || n === 'disabled' || n === 'value') e[n] = v;
+    else e.setAttribute(n, v === true ? '' : v);
+  }
+  return add(e, kids);
+}
+function clear(e, ...kids) { e.replaceChildren(); return add(e, kids); }
+let toastT;
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.className = ok ? '' : 'err'; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 6000);
+}
+async function api(method, path, body) {
+  const o = {method, headers: {}};
+  if (body !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(path, o); } catch (e) { throw new Error('서버에 연결하지 못했습니다.'); }
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* 본문 없음 */ }
+  if (!r.ok) {
+    let d = j && j.detail;
+    if (d && typeof d !== 'string') d = JSON.stringify(d);
+    throw new Error(d || ('요청이 실패했습니다 (' + r.status + ')'));
+  }
+  return j || {};
+}
+const fail = e => toast(e && e.message ? e.message : String(e));
+const when = t => (t ? String(t).slice(5, 16).replace('T', ' ') : '아직 없음');
+function left(t) {
+  const ms = new Date(t).getTime() - Date.now();
+  if (!(ms > 0)) return '만료';
+  const hrs = Math.floor(ms / 3600000);
+  return hrs >= 24 ? Math.floor(hrs / 24) + '일 남음' : hrs >= 1 ? hrs + '시간 남음' : '1시간 안';
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast('주소를 복사했습니다.', true); return; } catch (e) { /* 아래로 */ }
+  const ta = h('textarea', {style: 'position:fixed;opacity:0'}); ta.value = text; document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* 무시 */ }
+  ta.remove();
+  toast(ok ? '주소를 복사했습니다.' : '복사하지 못했습니다. 주소를 직접 선택해 복사해 주세요.', ok);
+}
+const fld = (lbl, el, cls) => h('label', {class: 'oml-field' + (cls ? ' ' + cls : '')}, h('span', {class: 'oml-field__label'}, lbl), el);
+const sel = (opts, val) => h('select', {class: 'oml-input'}, opts.map(([v, t]) => { const o = h('option', {value: v}, t); o.selected = String(v) === String(val); return o; }));
+
+// ---------- 공개 상태 ----------
+function renderState() {
+  const box = $('state'), sh = (S.d && S.d.share) || {};
+  if (sh.active) {
+    const addr = sh.public_url || (sh.tunnel === 'starting' ? '인터넷 주소를 만드는 중입니다…' : sh.local_url || '');
+    clear(box, h('div', {class: 'stateline'},
+      h('div', {class: 'grow'},
+        h('div', {class: 'sec-t'}, h('span', {class: 'dot on'}), '열림 · ' + (sh.rag_name || sh.rag_id || '')),
+        h('div', {class: 'addr'}, addr),
+        !sh.public_url && sh.tunnel !== 'starting' ? h('div', {class: 'sub'}, '인터넷 주소가 없어 지금은 이 맥에서만 열리는 주소입니다.') : null),
+      h('button', {type: 'button', class: 'oml-btn', onclick: closeAll}, '전부 닫기')),
+      sh.tunnel_error ? h('div', {class: 'caution'}, sh.tunnel_error) : null,
+      h('div', {class: 'sub'}, (S.d.require_password ? '링크와 비밀번호를 둘 다 요구합니다. ' : '') +
+        '인터넷 주소는 열 때마다 새로 받습니다. 전부 닫았다가 다시 열면 이미 건넨 주소는 열리지 않으니 링크를 새로 만들어 주세요.'));
+    return;
+  }
+  const rags = ((S.ov && S.ov.rags) || []).filter(r => r.status === 'built' && !r.private);
+  if (!rags.length) {
+    clear(box, h('div', {class: 'sec-t'}, h('span', {class: 'dot'}), '닫힘 · 공개할 RAG가 아직 없습니다'),
+      h('div', {class: 'sub2'}, '먼저 "1. 데이터와 공개 필터"에서 채용 담당자가 봐도 되는 기록을 골라 RAG를 만들어 주세요.'),
+      h('div', null, h('a', {class: 'oml-btn oml-btn--primary', href: '/'}, '데이터와 공개 필터로 가기')));
+    return;
+  }
+  const want = new URLSearchParams(location.search).get('rag');
+  const rag = sel(rags.map(r => [r.id, r.name || r.id]), rags.some(r => r.id === want) ? want : rags[0].id);
+  const nm = h('input', {class: 'oml-input', value: sh.display_name && sh.display_name !== '지원자' ? sh.display_name : '', placeholder: '채용 담당자에게 보일 이름'});
+  const role = h('input', {class: 'oml-input', value: sh.role_line || '', placeholder: '예: 백엔드 신입 지원'});
+  const tun = h('input', {type: 'checkbox', checked: true});
+  const usePw = h('input', {type: 'checkbox'});
+  const pw = h('input', {class: 'oml-input', type: 'password', autocomplete: 'new-password', placeholder: '8자 이상'});
+  const pwBox = fld('비밀번호', pw); pwBox.hidden = true;
+  usePw.addEventListener('change', () => { pwBox.hidden = !usePw.checked; });
+  const go = h('button', {type: 'submit', class: 'oml-btn oml-btn--primary'}, '공개 열기');
+  clear(box, h('div', {class: 'sec-t'}, h('span', {class: 'dot'}), '닫힘 · 지금은 아무도 들어올 수 없습니다'),
+    h('form', {style: 'display:flex;flex-direction:column;gap:12px', onsubmit: async e => {
+      e.preventDefault();
+      if (usePw.checked && pw.value.length < 8) { toast('비밀번호는 8자 이상이어야 합니다.'); return; }
+      go.disabled = true;
+      try {
+        await api('POST', '/api/share', {rag_id: rag.value, password: usePw.checked ? pw.value : '', display_name: nm.value.trim() || '지원자', role_line: role.value.trim(), tunnel: tun.checked});
+        await load();
+      } catch (er) { fail(er); go.disabled = false; }
+    }},
+      h('div', {class: 'formrow'}, fld('공개할 RAG', rag), fld('표시 이름', nm), fld('한 줄 소개', role, 'wide')),
+      h('label', {class: 'lb'}, tun, '인터넷 주소 만들기(임시 터널)'),
+      h('label', {class: 'lb'}, usePw, '비밀번호도 요구하기'),
+      pwBox,
+      h('div', null, go)));
+}
+async function closeAll() {
+  if (!confirm('전부 닫으면 만든 링크가 모두 열리지 않습니다. 닫을까요?')) return;
+  try { await api('DELETE', '/api/share'); toast('공개를 닫았습니다.', true); S.made = null; await load(); } catch (e) { fail(e); }
+}
+
+// ---------- 새 링크 만들기 ----------
+function renderMake() {
+  const box = $('make'), sh = (S.d && S.d.share) || {};
+  box.hidden = !sh.active;
+  if (!sh.active) return;
+  const label = h('input', {class: 'oml-input', maxlength: 40, placeholder: '예: A사 백엔드 신입'});
+  const days = sel((S.d.days || [3, 14, 30]).map(n => [n, n + '일']), 14);
+  const limit = sel([10, 20, 50, 100].map(n => [n, n + '개']), 20);
+  const go = h('button', {type: 'submit', class: 'oml-btn oml-btn--primary'}, '링크 만들기');
+  clear(box, h('div', {class: 'sec-t'}, '새 링크 만들기'),
+    h('form', {class: 'formrow', onsubmit: async e => {
+      e.preventDefault();
+      if (label.value.trim().length < 2) { toast('받는 곳 이름을 적어 주세요.'); label.focus(); return; }
+      go.disabled = true;
+      try {
+        const r = await api('POST', '/api/invites', {label: label.value.trim(), days: Number(days.value), limit: Number(limit.value)});
+        S.made = {url: r.url, label: r.item.label};
+        await load();
+      } catch (er) { fail(er); go.disabled = false; }
+    }}, fld('받는 곳', label, 'wide'), fld('만료', days), fld('질문 한도', limit), go),
+    S.made ? h('div', {class: 'made'},
+      h('div', {class: 'sub2'}, S.made.label + ' 에 낼 주소'),
+      h('div', {class: 'url'}, S.made.url),
+      h('div', {class: 'r'}, h('button', {type: 'button', class: 'oml-btn oml-btn--primary', onclick: () => copyText(S.made.url)}, '복사')),
+      h('div', {class: 'sub2'}, '이 주소를 그 회사에 내는 이력서나 지원서의 링크 칸에 붙이세요. 이 주소를 가진 사람만 들어올 수 있습니다.')) : null);
+}
+
+// ---------- 링크 목록 ----------
+function row(it, live) {
+  const k = t => h('span', {class: 'k'}, t);
+  return h('div', {class: 'tr' + (S.sel === it.id ? ' on' : '')},
+    h('div', null, h('button', {type: 'button', class: 'name', 'aria-expanded': S.sel === it.id ? 'true' : 'false', onclick: () => openLog(it.id)}, it.label)),
+    h('div', null, k('만든 날'), when(it.created_at).slice(0, 5)),
+    h('div', null, k('만료'), it.status === 'revoked' ? '끊음' : left(it.expires_at)),
+    h('div', null, k('질문'), it.used + ' / ' + it.limit),
+    h('div', null, k('마지막 열람'), when(it.last_seen)),
+    h('div', {class: 'acts'}, live ? [
+      h('button', {type: 'button', class: 'oml-btn oml-btn--ghost oml-btn--sm', onclick: async () => {
+        try { const r = await api('GET', '/api/invites/' + it.id + '/link'); await copyText(r.url); } catch (e) { fail(e); }
+      }}, '복사'),
+      h('button', {type: 'button', class: 'oml-btn oml-btn--ghost oml-btn--sm', onclick: async () => {
+        if (!confirm('"' + it.label + '" 링크를 끊을까요? 이 주소로는 다시 들어올 수 없습니다.')) return;
+        try { S.d = await api('DELETE', '/api/invites/' + it.id); if (S.made && S.made.label === it.label) S.made = null; toast('링크를 끊었습니다.', true); render(); } catch (e) { fail(e); }
+      }}, '끊기')] : null));
+}
+function renderList() {
+  const box = $('list'), items = (S.d && S.d.items) || [];
+  box.hidden = !items.length;
+  if (!items.length) return;
+  const live = items.filter(i => i.status === 'active' && i.current), gone = items.filter(i => !(i.status === 'active' && i.current));
+  const head = h('div', {class: 'tr head'}, h('div', null, '받는 곳'), h('div', null, '만든 날'), h('div', null, '만료까지'), h('div', null, '쓴 질문 / 한도'), h('div', null, '마지막 열람'), h('div', null, ''));
+  const daily = S.d.daily || {};
+  clear(box, h('div', {class: 'sec-t'}, '활성 링크 ' + live.length + '개'),
+    live.length ? h('div', {class: 'tbl'}, head, live.map(i => row(i, true))) : h('div', {class: 'sub2'}, '활성 링크가 없습니다. 위에서 새로 만들어 주세요.'),
+    h('div', {class: 'sub'}, '받는 곳 이름을 누르면 그 링크의 열람 기록이 열립니다. 오늘 받은 질문 ' + (daily.used || 0) + '개 · 모든 링크를 합쳐 하루 ' + (daily.cap || 0) + '개까지 받습니다.'),
+    gone.length ? h('details', {class: 'closed'}, h('summary', null, '만료·끊은 링크 ' + gone.length + '개'), h('div', {class: 'tbl'}, gone.map(i => row(i, false)))) : null);
+}
+
+// ---------- 링크별 열람 기록 ----------
+async function openLog(id) {
+  if (S.sel === id) { S.sel = null; S.log = null; render(); return; }
+  S.sel = id; S.log = null; render();
+  try { S.log = (await api('GET', '/api/invites/' + id + '/access')).items || []; } catch (e) { fail(e); S.log = []; }
+  renderLog();
+}
+function renderLog() {
+  const box = $('log'), it = ((S.d && S.d.items) || []).find(i => i.id === S.sel);
+  box.hidden = !it;
+  if (!it) return;
+  const rows = S.log;
+  clear(box, h('div', {class: 'sec-t'}, it.label + ' · 열람 기록'),
+    rows == null ? h('div', {class: 'sub2'}, '불러오는 중…') :
+    !rows.length ? h('div', {class: 'sub2'}, '아직 이 링크로 들어온 사람이 없습니다.') :
+    h('div', {class: 'tbl'}, rows.map(r => h('div', {class: 'logrow'},
+      h('div', null, when(r.ts)), h('div', null, r.kind || ''), h('div', {class: 'q'}, r.question || ''),
+      h('div', null, r.found === true ? '찾음' : r.found === false ? '기록에 없음' : '')))));
+}
+
+// ---------- 시작 ----------
+function render() { renderState(); renderMake(); renderList(); renderLog(); }
+async function load() {
+  try {
+    S.d = await api('GET', '/api/invites');
+    if (!S.d.share.active && !S.ov) { try { S.ov = await api('GET', '/api/overview'); } catch (e) { S.ov = {rags: []}; fail(e); } }
+  } catch (e) { fail(e); S.d = S.d || {share: {}, items: []}; }
+  render();
+  clearTimeout(S.timer);
+  // 터널 주소를 받는 중이면 2초, 아니면 20초마다 다시 읽는다(쓴 질문 수·마지막 열람이 바뀐다). 폼에 글을 쓰는 중이면 건너뛴다.
+  S.timer = setTimeout(() => {
+    const a = document.activeElement;
+    if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) { clearTimeout(S.timer); S.timer = setTimeout(load, 4000); return; }
+    load();
+  }, S.d && S.d.share && S.d.share.tunnel === 'starting' ? 2000 : 20000);
+}
+load();
+</script>
+</body>
+</html>

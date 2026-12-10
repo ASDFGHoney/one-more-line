@@ -168,7 +168,56 @@ function api(path, opts) {
 }
 
 /* ---------- entry ---------- */
+/* 초대 링크: 주소의 # 뒤(k=)에 든 토큰이 열쇠다. 읽은 뒤 주소 표시줄에서 바로 지운다. */
+var inviteKey = (function () {
+  var m = /(?:^|[#&])k=([A-Za-z0-9_-]{20,200})/.exec(location.hash || "");
+  if (m) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  return m ? m[1] : "";
+})();
+function showClosed(msg) {
+  app.textContent = "";
+  app.appendChild(h("main", "oml-card oml-card--raised rc-entry", [
+    h("p", "oml-eyebrow", "AI 활용 기록 열람"),
+    h("h1", "oml-h1", msg || "이 링크는 유효하지 않거나 닫혔습니다."),
+    h("p", "oml-muted", "지원자에게 받은 주소를 그대로 다시 열어 주세요. 계속 열리지 않으면 지원자에게 새 주소를 요청해 주세요.")]));
+}
+function enterWithKey(password, onError) {
+  return api("/api/enter", { method: "POST", json: { key: inviteKey, password: password || "" } }).then(function (d) {
+    if (!d.token) throw new Error("입장에 실패했습니다.");
+    try { sessionStorage.setItem("tok", d.token); } catch (e) {}
+    showMain(d.scope || {});
+  }).catch(function (e) { if (onError) onError(e); else showClosed(e.status === 429 || e.status === 503 ? e.message : ""); });
+}
+function showInvite(d) {
+  if (!inviteKey || !d.open) { showClosed(""); return; }
+  if (!d.password) { app.textContent = ""; app.appendChild(h("p", "rc-fine", "여는 중…", { role: "status" })); enterWithKey(""); return; }
+  app.textContent = "";
+  var note = h("p", "rc-fine", "", { role: "status" });
+  var pw = h("input", "oml-input", null, { type: "password", id: "pw", autocomplete: "current-password" });
+  var go = h("button", "oml-btn oml-btn--primary oml-btn--lg", "입장", { type: "submit" });
+  var form = h("form", null, [h("div", "oml-field", [h("label", "oml-field__label", "비밀번호", { for: "pw" }), pw]), go, note]);
+  app.appendChild(h("main", "oml-card oml-card--raised rc-entry", [
+    h("p", "oml-eyebrow", "AI 활용 기록 열람"),
+    h("h1", "oml-h1", "기록에 직접 질문하기"),
+    h("p", "oml-muted", "지원자가 이 링크에 비밀번호도 걸어 두었습니다. 지원자에게 받은 비밀번호를 적어 주세요. 질문 내용은 지원자에게 보입니다."),
+    form]));
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (go.disabled || !pw.value) return;
+    go.disabled = true; note.textContent = "확인하는 중…";
+    enterWithKey(pw.value, function (e) {
+      if (e.status === 401 && /비밀번호/.test(e.message)) { go.disabled = false; note.textContent = e.message; } else showClosed(e.status === 429 ? e.message : "");
+    });
+  });
+}
 function showEntry() {
+  app.textContent = "";
+  api("/api/hello").then(function (d) {
+    if (d.mode === "invite" || inviteKey) showInvite(d); else showPasswordEntry();
+  }, function () { showClosed("서버에 연결하지 못했습니다. 잠시 후 다시 열어 주세요."); });
+}
+/* 초대 링크를 쓰기 전의 비밀번호 입장(예전 공개 상태에서만 보인다) */
+function showPasswordEntry() {
   app.textContent = "";
   var note = h("p", "rc-fine", "", { role: "status" });
   var pw = h("input", "oml-input", null, { type: "password", id: "pw", autocomplete: "current-password" });

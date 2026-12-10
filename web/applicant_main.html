@@ -178,6 +178,7 @@ dialog::backdrop{background:color-mix(in srgb,var(--oml-bg-0) 72%,transparent)}
 <div class="navgroup">
 <a class="navlink" href="/" aria-current="page">1. 데이터와 공개 필터</a>
 <a class="navlink" href="/resume">2. 이력서 다듬기</a>
+<a class="navlink" href="/share">3. 공개 링크</a>
 </div>
 <div class="ragbox">
 <div class="sub">저장한 RAG</div>
@@ -387,7 +388,7 @@ function renderNav() {
   why.hidden = !priv;
   why.textContent = priv ? "'내 기록 전체'는 공개할 수 없습니다. '공개용 기본'이나 새 RAG에서 고르세요." : '';
   const sh = S.share;
-  clear($('chip'), sh && sh.active ? h('button', {type: 'button', class: 'oml-btn oml-btn--sm live', onclick: openShare},
+  clear($('chip'), sh && sh.active ? h('button', {type: 'button', class: 'oml-btn oml-btn--sm live', onclick: goShare},
     '공개 중: ' + (sh.public_url || sh.local_url || '')) : null);
 }
 function selectRag(id) {
@@ -776,6 +777,8 @@ async function loadAccess() {
 
 // ---------- 공개 링크 ----------
 const curRag = () => ragById(S.ragId);
+// 공개는 "3. 공개 링크" 화면에서 한다(받는 곳마다 링크를 따로 만든다).
+function goShare() { const r = curRag(); location.href = '/share' + (r && r.id ? '?rag=' + encodeURIComponent(r.id) : ''); }
 async function openShare() {
   $('dlg').showModal();
   try { S.share = await api('GET', '/api/share'); } catch (e) { fail(e); }
@@ -857,7 +860,7 @@ async function init() {
   $('newRag').onclick = newRag;
   $('saveBtn').onclick = async () => { const r = await saveRule(); if (r) toast('필터 규칙을 저장했습니다.', true); };
   $('buildBtn').onclick = build;
-  $('shareBtn').onclick = openShare;
+  $('shareBtn').onclick = goShare;
   $('search').addEventListener('input', debounce(e => { S.q = e.target.value; runQuery(); }, 400));
   try { S.ov = await api('GET', '/api/overview'); } catch (e) { fail(e); S.ov = {rags: [], projects: [], agents: [], axes: [], sources: [], total: {}}; }
   S.share = S.ov.share || null;
