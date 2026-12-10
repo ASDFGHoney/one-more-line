@@ -65,9 +65,13 @@ def search(home: Path, question: str, timeout: int = 150) -> str:
         p = subprocess.run([config.AUTORAG_BIN, "search", q, "--json", "--permission-mode", "readonly"],
                            env=env, cwd=str(home), capture_output=True, text=True, timeout=timeout)
         if p.returncode != 0:
+            trace.autorag("사서", "autorag search", "실패", time.time() - t0)
             return ""
         text = _parse(p.stdout)[:MAX_CHARS]
         trace.autorag("사서", "autorag search", f"사서 모델 {config.MODEL_JUDGE} · 조사 결과 {len(text):,}자", time.time() - t0)
         return text
+    except subprocess.TimeoutExpired:
+        trace.autorag("사서", "autorag search", f"{timeout}초 안에 끝나지 않음", float(timeout))
+        return ""
     except Exception:
         return ""

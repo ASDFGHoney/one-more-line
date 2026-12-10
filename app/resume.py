@@ -303,9 +303,11 @@ def chat(rag_id: str, message: str, quick: str | None, deep: bool, avoid: list[s
 
     message = (message or "").strip()[:2000]
     hits = ragview.lite_retrieve(home, message, top_k=6, with_turns=True, avoid=set(avoid or []))
-    extra = ""
+    extra, deep_note = "", ""
     if deep:
         found = librarian(home, message)
+        if not found:
+            deep_note = "\n(깊이 찾기는 사서가 시간 안에 답하지 못해, 빠른 검색 결과만으로 답했습니다.)"
         if found:
             extra = "\n\n<사서 조사 결과>\n" + redact.strip_marks(found) + "\n</사서 조사 결과>"
             more = ragview.lite_retrieve(home, found[:280], top_k=4, with_turns=True,
@@ -321,14 +323,14 @@ def chat(rag_id: str, message: str, quick: str | None, deep: bool, avoid: list[s
     sentence = str(res.get("sentence") or "").strip()
     reply = str(res.get("reply") or "").strip()
     if not sentence:
-        return {"reply": reply or "이 요청으로는 문장을 만들지 못했습니다.", "found_count": len(hits),
+        return {"reply": (reply or "이 요청으로는 문장을 만들지 못했습니다.") + deep_note, "found_count": len(hits),
                 "candidate": None, "block": None, "elapsed": round(time.time() - t0, 1), "trace": list(tr)}
 
     used = _pick(res.get("used"), hits)
     cand, score, why = _candidate(rag_id, sentence, used, hits, res.get("axis"), str(res.get("alternative") or ""))
     if not cand["allowed"]:
         reply = _blocked_reply(score, why, cand["alternative"])
-    return {"reply": reply, "found_count": len(hits), "candidate": cand, "block": None,
+    return {"reply": reply + deep_note, "found_count": len(hits), "candidate": cand, "block": None,
             "elapsed": round(time.time() - t0, 1), "trace": list(tr)}
 
 
