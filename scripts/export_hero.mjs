@@ -20,7 +20,8 @@
  *   - Chromium. 기본으로 ~/Library/Caches/ms-playwright/ 의 chromium_headless_shell-NNNN,
  *     없으면 chromium-NNNN 캐시를 찾는다(npx playwright install chromium 으로 받은 것).
  *     다른 곳에 있으면 CHROMIUM_PATH=/path/to/chrome 로 지정한다.
- *   - 워드마크(Instrument Serif)는 Google Fonts에서 받는다. 받지 못하면 글자 없이(hud:false) 내보낸다.
+ *   - 워드마크 글꼴은 앱과 같은 web/brand/PretendardVariable.woff2 를 페이지에 직접 싣는다(네트워크 없이 돈다).
+ *     싣지 못하면 글자 없이(hud:false) 내보낸다.
  *
  * 실행 (저장소 루트에서, 3~4분)
  *   PLAYWRIGHT_CORE=/tmp/oml-hero/node_modules/playwright-core node scripts/export_hero.mjs
@@ -40,6 +41,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const COSMOS = path.join(ROOT, 'web/brand/cosmos.js');
+const FONT = path.join(ROOT, 'web/brand/PretendardVariable.woff2');
 const DOCS = path.join(ROOT, 'docs');
 const OUT = process.env.HERO_OUT || DOCS;   // 시험 삼아 다른 곳에 내보낼 때
 const WORK = process.env.HERO_WORK || path.join(os.tmpdir(), 'oml-hero-work');
@@ -118,11 +120,14 @@ const pad = (n) => String(n).padStart(4, '0');
 const mb = (p) => (fs.statSync(p).size / 1e6).toFixed(2) + ' MB';
 
 // ── 페이지 ─────────────────────────────────────────────────
+// 글꼴은 앱의 theme.css와 같은 파일을 data URL로 싣고, cosmos.js가 읽는 글꼴 변수를 같은 값으로 둔다.
+const FONT_CSS = fs.existsSync(FONT)
+  ? `@font-face{font-family:"Pretendard Variable";font-weight:45 920;font-style:normal;font-display:block;` +
+    `src:url(data:font/woff2;base64,${fs.readFileSync(FONT).toString('base64')}) format("woff2")}` +
+    `:root{--oml-font-sans:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;--oml-font-display:var(--oml-font-sans)}`
+  : '';
 const PAGE = (w, h) => `<!doctype html><html><head><meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&display=block" rel="stylesheet">
-<style>html,body{margin:0;background:#010206;overflow:hidden}
+<style>${FONT_CSS}html,body{margin:0;background:#010206;overflow:hidden}
 #stage{position:absolute;left:0;top:0;width:${w}px;height:${h}px}</style></head>
 <body><div id="stage"></div></body></html>`;
 
@@ -163,13 +168,13 @@ async function openScene(browser, { w, h, scale }, hud) {
   if (hud) {
     useHud = await page.evaluate(async () => {
       try {
-        await document.fonts.load('34px "Instrument Serif"');
+        await document.fonts.load('600 34px "Pretendard Variable"');
         await document.fonts.ready;
-        return document.fonts.check('34px "Instrument Serif"') &&
-          [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Instrument Serif' && f.status === 'loaded');
+        return document.fonts.check('600 34px "Pretendard Variable"') &&
+          [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Pretendard Variable' && f.status === 'loaded');
       } catch { return false; }
     });
-    if (!useHud) console.warn('Instrument Serif를 불러오지 못해 글자 없이(hud:false) 내보냅니다.');
+    if (!useHud) console.warn('Pretendard를 싣지 못해 글자 없이(hud:false) 내보냅니다.');
   }
   await page.addScriptTag({ content: fs.readFileSync(COSMOS, 'utf8') + '\n//# sourceURL=cosmos.js' });
   await page.evaluate(pageHelper, { seed: SEED, dt: 1 / SIM_FPS, timeline: TIMELINE, hud: useHud ? 'brand' : false });
