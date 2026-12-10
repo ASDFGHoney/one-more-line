@@ -20,13 +20,13 @@ button{font:inherit}
 
 /* ── 틀 ── */
 .app{display:flex;align-items:flex-start;min-height:100vh}
-.side{flex:0 0 220px;position:sticky;top:0;height:100vh;overflow:auto;padding:24px 16px;display:flex;flex-direction:column;gap:28px}
-.side .brand{padding:0 8px;display:flex;flex-direction:column;gap:8px}
+.side{flex:0 0 232px;width:232px;max-width:232px;box-sizing:border-box;background:var(--oml-bg-0);border-right:1px solid var(--oml-line-1);position:sticky;top:0;height:100vh;overflow:auto;padding:24px 14px;display:flex;flex-direction:column;gap:24px}
+.side .brand{padding:0 8px;display:flex;flex-direction:column;gap:2px}
 .side .brand .rs-sub{font-size:var(--oml-fs-xs);color:var(--oml-text-3)}
-.side .menu{display:flex;flex-direction:column;gap:2px}
-.side .menu a{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:var(--oml-r-2);color:var(--oml-text-2);text-decoration:none;font-size:var(--oml-fs-sm)}
-.side .menu a:hover{background:var(--oml-surface-1);color:var(--oml-text-1)}
-.side .menu a.on{background:var(--oml-accent-dim);color:var(--oml-text-1);font-weight:500}
+.side .menu{display:flex;flex-direction:column;gap:4px}
+.side .menu a{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:var(--oml-r-2);color:var(--oml-text-2);text-decoration:none}
+.side .menu a:hover{background:var(--oml-surface-2);color:var(--oml-text-1)}
+.side .menu a.on{background:var(--oml-accent-dim);color:var(--oml-text-1);font-weight:500;box-shadow:inset 2px 0 0 var(--oml-accent)}
 .side .ragwrap{padding:0 8px;display:flex;flex-direction:column;gap:8px}
 .side .hint{font-size:var(--oml-fs-xs);color:var(--oml-text-3)}
 .side .ragbox{padding:10px 12px;border-radius:var(--oml-r-2);border:1px solid var(--oml-line-1);background:var(--oml-surface-1);color:var(--oml-text-1);font-size:var(--oml-fs-sm)}
@@ -169,7 +169,7 @@ details.rs-trace > summary{cursor:pointer;padding:2px 0}
 
 <nav class="side" aria-label="앱 메뉴">
 <div class="brand">
-<span class="oml-wordmark"><svg class="oml-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.7 6.2 4.8 10.3 11 11-6.2.7-10.3 4.8-11 11-.7-6.2-4.8-10.3-11-11 6.2-.7 10.3-4.8 11-11z"/></svg><span id="appname">One More Line</span></span>
+<div id="appname">One More Line</div>
 <span class="rs-sub">지원자 앱 · 이 맥에서만 열림</span>
 </div>
 <div class="menu">
