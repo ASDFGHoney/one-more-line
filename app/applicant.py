@@ -135,6 +135,10 @@ def _scale() -> list[dict]:
         big, sub = f"사실 {st['count']}건", st["detail"]
     rows.append({"id": "browser", "label": "브라우저 기록", "role": "몰랐던 기록", "big": big, "sub": sub,
                  "badge": config.GRADE_BADGES["C"]})
+    st = sources.status("files")
+    if st["connected"]:
+        rows.append({"id": "files", "label": "문서 파일", "role": "몰랐던 기록", "big": f"파일 {st['count']:,}개",
+                     "sub": st["detail"], "badge": config.GRADE_BADGES["C"]})
     for sid, role in (("github", "과정을 확인해 주는 근거"), ("mail", "과정을 확인해 주는 근거")):
         st = sources.status(sid)
         rows.append({"id": sid, "label": st["label"], "role": role,

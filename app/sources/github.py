@@ -495,7 +495,7 @@ if __name__ == "__main__":
     elif cmd == "status":
         res = status()
     elif cmd == "retrieve":
-        res = autorag_retrieve(" ".join(sys.argv[2:]) or "planosh")
+        res = autorag_retrieve(" ".join(sys.argv[2:]) or "README")
     else:
         print("사용법: python -m app.sources.github collect|status|retrieve <질의>", file=sys.stderr)
         sys.exit(2)

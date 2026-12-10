@@ -31,6 +31,7 @@ _TOKEN_PATTERNS = [
     re.compile(r"\bop://[^\s\"'`)]+"),
     re.compile(r"\b[A-Fa-f0-9]{32,}\b"),
     re.compile(r"\b[A-Za-z0-9_\-]{24,}\.[A-Za-z0-9_\-]{6,}\.[A-Za-z0-9_\-]{20,}\b"),
+    re.compile(r"\b[A-Z0-9]{2,5}(?:-[A-Z0-9]{4,6}){3,}\b"),  # 묶음으로 끊어 쓴 복구 코드·비밀 키 꼴
 ]
 # KEY=값 꼴. 이름은 남기고 값만 가린다.
 _ASSIGN = re.compile(
@@ -44,6 +45,8 @@ _PHONES = [
     re.compile(r"\+82[-\s]?1[016789][-\s]?\d{3,4}[-\s]?\d{4}"),
     re.compile(r"(?<!\d)0\d{1,2}-\d{3,4}-\d{4}(?!\d)"),
     re.compile(r"(?<!\d)\d{6}-[1-4]\d{6}(?!\d)"),  # 주민등록번호 꼴
+    re.compile(r"(?<!\d)\d{4}[- ]\d{4}[- ]\d{4}[- ]\d{4}(?!\d)"),  # 카드 번호 꼴
+    re.compile(r"(?<![\d-])\d{3,6}-\d{2,6}-\d{5,8}(?![\d-])"),  # 계좌 번호 꼴
 ]
 _HOME = re.compile(r"(/Users/|/home/)([^/\s\"'`:,)\]]+)")
 _HOME_DASH = re.compile(r"(-Users-)([A-Za-z0-9_.]+)")

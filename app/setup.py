@@ -121,6 +121,17 @@ def scan(source: str) -> dict:
                 "detail": "" if all_s else "wombat 카탈로그를 찾지 못했습니다. `wombat sync`를 먼저 실행해 주세요."}
     if source not in sources.OTHER:
         raise ValueError("알 수 없는 출처입니다.")
+    if source == "files":
+        from .sources import files
+        st = sources.status("files")
+        if st["connected"] and not files.collecting():
+            big, sub = f"파일 {st['count']:,}개", st["detail"]
+        else:                                               # 수는 바로 세고, 읽기는 뒤에서 AutoRAG가 한다
+            q = files.quick()
+            files.start_collect()
+            big, sub = f"파일 {q['count']:,}개", files.kinds_line(q) + " · AutoRAG가 읽는 중"
+        return {"id": "files", "label": config.SOURCE_LABELS["files"], "role": "몰랐던 기록", "found": True,
+                "big": big, "sub": sub, "badge": config.GRADE_BADGES["C"], "needs_connect": False, "detail": ""}
     st = sources.status(source)
     if not st["connected"] or (st["count"] == 0 and source != "browser"):
         st = sources.collect(source)                         # 처음이면 실제로 모은다

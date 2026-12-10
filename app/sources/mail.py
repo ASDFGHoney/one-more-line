@@ -5,6 +5,9 @@
 - 원본 사본(.eml)은 저장소 밖(SOURCES_DIR/mail/raw)에 두고, AutoRAG mailcrawl 데이터소스로
   지원자 쪽에서만 색인한다.
 
+선택 파일 SOURCES_DIR/mail/rules.json(예: ~/.autorag-share/sources/mail/rules.json):
+{"include_domains": [...], "exclude_domains": [...]}. 적힌 발신 도메인(하위 도메인 포함)은 후보로 강제하거나 제외한다.
+
 python -m app.sources.mail collect|status
 """
 from __future__ import annotations
@@ -30,9 +33,16 @@ from .. import config
 
 SOURCE_ID = "mail"
 
-MAIL_ROOT = Path.home() / "Library" / "Mail" / "V10"
+def _mail_root() -> Path:
+    base = Path.home() / "Library" / "Mail"
+    vs = sorted(base.glob("V[0-9]*"), key=lambda p: int(p.name[1:]) if p.name[1:].isdigit() else 0)
+    return vs[-1] if vs else base / "V10"
+
+
+MAIL_ROOT = _mail_root()
 OUT_DIR = config.SOURCES_DIR / "mail"
 RAW_DIR = OUT_DIR / "raw"
+RULES_FILE = OUT_DIR / "rules.json"
 FACTS_FILE = OUT_DIR / "facts.jsonl"
 CACHE_FILE = OUT_DIR / "cache.json"
 STATUS_FILE = OUT_DIR / "status.json"
@@ -47,7 +57,8 @@ MAX_PER_DOMAIN = 2
 # 제목에서 성과 안내를 찾는 말
 KEYWORDS = re.compile(
     r"수료|이수|수강\s*완료|합격|선발|본선|결선|진출|참가\s*확정|참가확정|수상|입상|해커톤|hackathon|"
-    r"finalist|certificate|certification|completion|completed|congratulations|award|인증서|자격|배지|\bbadge\b",
+    r"finalist|certificate|certification|completion|completed|congratulations|award|인증서|자격|배지|\bbadge\b|"
+    r"선정|참가\s*확인|참가\s*신청\s*완료|accepted|selected|winner|수여",
     re.I,
 )
 # 본인 앞 개별 통지임을 보여 주는 말(점수를 더한다)
@@ -58,32 +69,19 @@ STRONG = re.compile(
 )
 # 광고·뉴스레터·보안·결제·개인 안부 등
 EXCLUDE_SUBJECT = re.compile(
-    r"\(\s*광\s*고\s*\)|\[\s*광\s*고\s*\]|광고\)|뉴스레터|newsletter|just scheduled|join \d+|launch|highlight|"
-    r"introducing|win \$|are open|goes to|mark your calendar|host your own|reminder|what you'll learn|deep dive|"
-    r"is live|is joining|친구|알 수도|인증서 개인정보|인증서 발급|약관|수수료|^\s*re:|^\s*fwd?:|이메일 주소 변경|"
-    r"새글|새로운 아이디어|wants to hear|어떤 도움|시험 초대|공지사항이 등록|api\s*키|api key|비밀번호|password|"
+    r"\(\s*광\s*고\s*\)|\[\s*광\s*고\s*\]|광고\)|뉴스레터|newsletter|join \d+|launch|highlight|"
+    r"introducing|win \$|are open|goes to|mark your calendar|reminder|what you'll learn|deep dive|"
+    r"is live|is joining|친구|알 수도|약관|수수료|^\s*re:|^\s*fwd?:|이메일 주소 변경|"
+    r"새글|시험 초대|공지사항이 등록|api\s*키|api key|비밀번호|password|"
     r"인증\s*코드|verification code|자격 증명|voucher|바우처|영수증|receipt|invoice|order|결제|채용|서류 합격|"
     r"대기 중|기다리고|양식을 작성|sign[- ]?in|로그인|업데이트를 공유|구독|unsubscribe|웨비나|webinar|"
-    r"할인|추천|프로필을 완성|시작됩니다|문의|어워즈 발표|\?|registration completed|환영합니다|welcome",
+    r"할인|추천|프로필을 완성|시작됩니다|문의|\?|registration completed|환영합니다|welcome|청구|명세서",
     re.I,
 )
-EXCLUDE_DOMAIN = re.compile(
-    r"(^|\.)(newsletter\.|maily\.so|substack\.com|kyobobook|facebookmail|linkedin\.com|kftc\.or\.kr|knbank|"
-    r"wooribank|tossbank|tossinvest|meetup\.com|kaggle\.com|devpost\.com|deeplearning\.ai|framer\.com|ia\.net|"
-    r"apple\.com|stackoverflow|softr\.io|bitly\.com|agora\.io|flutterflow|railway\.app|snowflake\.com|expo\.dev|"
-    r"airtable\.com|rocketpunch|wantedlab\.com|f-lab\.kr|publy\.co|saramin|wishket|ringleplus|americaninno|"
-    r"bizjournals|lottiefiles|kodeco|digitalcloud|torokhtiy|keis\.or\.kr|hrdkorea|futureflow|disquiet|modusign|"
-    r"class101|kmong|cloudflare\.com|google\.com|pearson\.com|dev\.producthunt\.com)",
-    re.I,
-)
-# 학습·대회 플랫폼(제목 신호가 약해도 후보에 넣는다)
-PLATFORM_DOMAINS = re.compile(
-    r"(inflearn|fastcampus|coursera|udemy|edx\.org|nomadcoders|codeit|elice|programmers|dacon|credly|certmetrics|"
-    r"luma-mail|event-us|onoffmix|brain-crew|kakaoimpact|forwardthon|skhynix-hackathon|krafton|jocoding|"
-    r"boostcourse|goorm|swmaestro|ssafy|likelion|producthunt)",
-    re.I,
-)
-PLATFORM_HINT = re.compile(r"축하|완료|승인|확정|결과|선발|certificate|congrat|badge|배지", re.I)
+# 대량 발송 헤더(Precedence)
+BULK_PRECEDENCE = {"bulk", "list", "junk"}
+# 약한 신호만 있는 메일에서 뉴스레터·프로모션 말투
+PROMO_SUBJECT = re.compile(r"digest|promotion|promo\b|coupon|쿠폰|프로모션|이벤트 안내|special offer|% ?off|sale\b", re.I)
 
 KIND_LABELS = ("수료", "대회", "수상", "자격", "기타")
 
@@ -156,6 +154,8 @@ def _scan_headers() -> list[dict]:
                 "domain": _domain(addr),
                 "date_raw": m.get("Date", ""),
                 "msgid": (m.get("Message-ID") or m.get("Message-Id") or "").strip(),
+                "bulk": bool(m.get("List-Unsubscribe") or m.get("List-Id")),
+                "precedence": str(m.get("Precedence") or "").strip().lower(),
                 "to_names": [n for n, _a in getaddresses([_decode(m.get("To"))]) if n],
             })
     return out
@@ -169,24 +169,47 @@ def _date(raw: str) -> datetime | None:
         return None
 
 
-def _score(h: dict) -> float | None:
+def _load_rules() -> tuple[tuple[str, ...], tuple[str, ...]]:
+    r = _load_json(RULES_FILE, {})
+    if not isinstance(r, dict):
+        return (), ()
+
+    def norm(k):
+        v = r.get(k)
+        return tuple(str(x).lower().strip().lstrip("@.") for x in v if str(x).strip()) if isinstance(v, list) else ()
+    return norm("include_domains"), norm("exclude_domains")
+
+
+def _dom_match(dom: str, rules: tuple[str, ...]) -> bool:
+    return bool(dom) and any(dom == r or dom.endswith("." + r) for r in rules)
+
+
+def _score(h: dict, rules=None) -> float | None:
+    inc, exc = rules if rules is not None else _load_rules()
     subj, dom = h["subject"], h["domain"]
-    if not subj or EXCLUDE_SUBJECT.search(subj):
+    if not subj:
         return None
-    if dom and EXCLUDE_DOMAIN.search(dom):
+    if _dom_match(dom, exc):
         return None
-    kw = KEYWORDS.search(subj)
-    plat = bool(dom and PLATFORM_DOMAINS.search(dom))
-    if not kw and not (plat and PLATFORM_HINT.search(subj)):
-        return None
+    forced = _dom_match(dom, inc)
+    if not forced:
+        if EXCLUDE_SUBJECT.search(subj) or h.get("precedence") in BULK_PRECEDENCE:
+            return None
+    strong = bool(STRONG.search(subj))
+    if not forced:
+        if not KEYWORDS.search(subj):
+            return None
+        # 수신 거부 헤더가 있는 대량 메일은 개인 앞 통지 신호가 없으면 뺀다.
+        if (h.get("bulk") and not strong) or PROMO_SUBJECT.search(subj):
+            return None
     s = 1.0
-    if STRONG.search(subj):
+    if strong:
         s += 2
-    if plat:
+    if forced:
         s += 1
     d = _date(h["date_raw"])
     if d:
-        s += {2026: 1.5, 2025: 1.0}.get(d.year, 0)
+        s += max(0.0, 1.5 - 0.75 * (datetime.now().year - d.year))
     return s
 
 
@@ -205,8 +228,9 @@ def _norm_subject(s: str) -> str:
 
 def _select(headers: list[dict]) -> list[dict]:
     scored = []
+    rules = _load_rules()
     for h in headers:
-        sc = _score(h)
+        sc = _score(h, rules)
         if sc is None:
             continue
         d = _date(h["date_raw"])
@@ -340,9 +364,9 @@ SYSTEM = (
     "출력에 사람 이름(수신자 포함), 이메일 주소, 전화번호, URL을 절대 넣지 않는다. "
     "JSON만 답한다: {\"is_achievement\": bool, \"kind\": \"수료|대회|수상|자격|기타\", "
     "\"issuer\": \"보낸 기관·서비스 이름(짧게)\", "
-    "\"what\": \"무엇을 했는지 한 구절. 명사로 끝낸다. 예: 'React 완벽 가이드' 수료, AI_TOP_100 본선 진출, "
-    "AWS Certified Cloud Practitioner 배지 취득\", "
-    "\"title\": \"카드 제목 20자 이내, 예: 인프런 수료 안내\", \"topics\": [\"주제어 1~4개\"]}"
+    "\"what\": \"무엇을 했는지 한 구절. 명사로 끝낸다. 예: '강의 이름' 수료, '대회 이름' 본선 진출, "
+    "'자격 이름' 배지 취득\", "
+    "\"title\": \"카드 제목 20자 이내, 예: 기관명 수료 안내\", \"topics\": [\"주제어 1~4개\"]}"
 )
 
 
@@ -451,7 +475,7 @@ def _ar(args: list[str], timeout: int = 180) -> subprocess.CompletedProcess:
 
 
 def _patch_minsync_toml():
-    """이 맥의 MinSync 희소 모델이 Neural Engine 자가 점검에 실패한다: [sparse]에 device = "cpu"."""
+    """일부 환경에서 MinSync 희소 모델이 Neural Engine 자가 점검에 실패한다: [sparse]에 device = "cpu"."""
     fixed = False
     for p in AR_HOME.rglob("config.toml"):
         try:

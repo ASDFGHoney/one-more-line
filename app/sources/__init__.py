@@ -1,4 +1,4 @@
-"""세션 말고 다른 출처(GitHub·메일·브라우저). 출처마다 '사실 카드'를 만든다.
+"""세션 말고 다른 출처(GitHub·메일·브라우저·문서 파일). 출처마다 '사실 카드'를 만든다.
 
 모듈 계약: SOURCE_ID, status(), collect(), load_facts(), autorag_datasource()
 """
@@ -8,8 +8,8 @@ import importlib
 
 from .. import config
 
-OTHER = ("github", "mail", "browser")
-GRADE = {"sessions": "C", "github": "A", "mail": "A", "browser": "C"}
+OTHER = ("github", "mail", "browser", "files")
+GRADE = {"sessions": "C", "github": "A", "mail": "A", "browser": "C", "files": "C"}
 
 
 def _mod(source: str):

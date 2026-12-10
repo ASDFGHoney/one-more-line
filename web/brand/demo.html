@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="ko" data-surface="applicant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One More Line · 브랜드 데모</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+/* 이 파일에만 쓰는 배치용 스타일. 부품 스타일은 모두 theme.css에 있다. */
+body{margin:0}
+.demo-stage{position:relative;height:min(100vh,900px);min-height:520px;background:#020308}
+.demo-stage.is-full{position:fixed;inset:0;height:auto;z-index:50}
+.demo-bar{position:absolute;z-index:5;right:20px;top:18px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.demo-fps{position:absolute;z-index:5;left:20px;bottom:14px;font:11px/1.4 ui-monospace,Menlo,monospace;color:#7f8ba6;white-space:pre}
+.demo-idle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#7f8ba6;font-size:13px;letter-spacing:.02em}
+/* 부품 갤러리 배치 */
+.demo-sec{padding:72px 0}
+.demo-wrap{box-sizing:border-box;max-width:1240px;margin:0 auto;padding:0 32px}
+.demo-head{display:grid;gap:12px;margin-bottom:32px}
+.demo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.demo-span{grid-column:1/-1}
+.demo-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:start}
+.demo-stack{display:grid;gap:14px}
+.demo-flex{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.demo-card-title{margin-bottom:16px}
+.demo-surfaces{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:32px}
+.demo-swatches{padding:20px;border-radius:12px;border:1px solid var(--oml-line-1)}
+.demo-swatch-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;margin-top:14px}
+.demo-swatch{margin:0;font-size:11px;line-height:1.4;color:var(--oml-text-3)}
+.demo-swatch>span{display:block;height:40px;margin-bottom:6px;border-radius:8px;border:1px solid var(--oml-line-1)}
+.demo-type{margin-top:40px}
+.demo-type-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--oml-line-1)}
+.demo-type-row p{margin:0}
+.demo-tokens{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:40px}
+.demo-space{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px;margin-top:6px}
+.demo-space>i{display:block;height:6px;border-radius:1px;background:var(--oml-accent-dim);border:1px solid var(--oml-line-2)}
+.demo-radius{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.demo-radius>div{box-sizing:border-box;width:64px;height:48px;padding:6px;display:flex;align-items:flex-end;background:var(--oml-surface-2);border:1px solid var(--oml-line-2)}
+.demo-shadow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
+.demo-shadow>div{box-sizing:border-box;height:64px;padding:8px;display:flex;align-items:flex-end;border-radius:8px;background:var(--oml-surface-1)}
+.demo-recruiter{padding-bottom:72px}
+.demo-recruiter .demo-sec{padding-top:48px}
+.demo-meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+@media (max-width:760px){.demo-type-row{grid-template-columns:1fr;gap:4px}.demo-wrap{padding:0 20px}}
+</style>
+</head>
+<body>
+
+<section class="demo-stage" id="stage">
+  <div class="demo-idle" id="idle">오른쪽 위 단추로 오프닝을 돌려 봅니다</div>
+  <div class="demo-bar">
+    <button type="button" class="oml-btn oml-btn--ghost" data-play="first-run">첫 구동</button>
+    <button type="button" class="oml-btn oml-btn--ghost" data-play="open">평소 실행</button>
+    <button type="button" class="oml-btn oml-btn--ghost" data-play="first-run" data-rm="1">움직임 줄이기</button>
+    <button type="button" class="oml-btn oml-btn--ghost" id="fullBtn">크게</button>
+  </div>
+  <div class="demo-fps" id="fps"></div>
+</section>
+
+<main class="demo-main">
+
+<!-- 1. 무드와 기초 -->
+<section class="demo-sec" aria-labelledby="sec-mood">
+  <div class="demo-wrap">
+    <div class="demo-head">
+      <p class="oml-eyebrow" id="sec-mood">1 · 무드와 기초</p>
+      <h1 class="oml-display">별빛과 <em>금속</em></h1>
+      <p class="oml-lead">맥 안에 숨어 있던 우주. 끝없는 먼지 가운데 필요한 것만 소용돌이쳐 별 하나로 모이고, 그 별이 지원자다. 화면은 깊은 남색에 가까운 검정, 은빛 도는 푸른 빛, 머리카락만큼 가는 금속선으로 만든다. 빛은 아껴 쓴다. 한 화면에서 빛나는 것은 하나뿐이다. 지원자 앱은 어둡고 사적인 면, 채용 담당자 웹은 같은 별빛이 닿은 밝은 면이다. 두 면은 <span class="oml-mono">data-surface</span> 속성 하나로 바뀌고, 가운데가 밝은 수평선 한 줄을 함께 쓴다.</p>
+    </div>
+    <hr class="oml-horizon oml-horizon--lit">
+
+    <div class="demo-surfaces">
+      <div class="demo-swatches" data-surface="applicant">
+        <p class="oml-eyebrow">지원자 · 맥 속 우주</p>
+        <div class="demo-swatch-row">
+          <figure class="demo-swatch"><span style="background:var(--oml-bg-0)"></span>bg-0</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-bg-1)"></span>bg-1</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-surface-1)"></span>surface-1</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-surface-3)"></span>surface-3</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-line-3)"></span>line-3</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-text-1)"></span>text-1</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-text-3)"></span>text-3</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-accent)"></span>accent</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-ok)"></span>ok</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-warn)"></span>warn</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-paper)"></span>paper</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-paper-add)"></span>paper-add</figure>
+        </div>
+      </div>
+      <div class="demo-swatches" data-surface="recruiter">
+        <p class="oml-eyebrow">채용 담당자 · 별빛이 닿은 면</p>
+        <div class="demo-swatch-row">
+          <figure class="demo-swatch"><span style="background:var(--oml-bg-0)"></span>bg-0</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-bg-1)"></span>bg-1</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-surface-1)"></span>surface-1</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-surface-3)"></span>surface-3</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-line-3)"></span>line-3</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-text-1)"></span>text-1</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-text-3)"></span>text-3</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-accent)"></span>accent</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-ok)"></span>ok</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-warn)"></span>warn</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-paper)"></span>paper</figure>
+          <figure class="demo-swatch"><span style="background:var(--oml-paper-add)"></span>paper-add</figure>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-type" aria-label="글자 크기 견본">
+      <div class="demo-type-row"><span class="oml-eyebrow">display · 세리프</span><p class="oml-display">One More Line, 이것도 이력서에 한 줄이지</p></div>
+      <div class="demo-type-row"><span class="oml-eyebrow">h1</span><p class="oml-h1">지원자의 작업 기록에 물어보기</p></div>
+      <div class="demo-type-row"><span class="oml-eyebrow">h2</span><p class="oml-h2">근거가 된 장면 Evidence scenes</p></div>
+      <div class="demo-type-row"><span class="oml-eyebrow">lead</span><p class="oml-lead">이 맥에 이만큼 남아 있었습니다. 필요한 먼지만 모아 별 하나로 만듭니다.</p></div>
+      <div class="demo-type-row"><span class="oml-eyebrow">본문</span><p>에이전트가 낸 설계를 그대로 받지 않고, 테스트로 먼저 확인한 뒤 바로잡았습니다. The quick brown fox.</p></div>
+      <div class="demo-type-row"><span class="oml-eyebrow">숫자 · 가는 굵기</span><div><span class="oml-row__big oml-num">세션 1,531개 · 대화 19,033턴</span></div></div>
+      <div class="demo-type-row"><span class="oml-eyebrow">mono</span><p class="oml-mono">#0412 · 0.82 · 0.70 · 2026-07-03 ~ 12-10</p></div>
+      <div class="demo-type-row"><span class="oml-eyebrow">eyebrow</span><p class="oml-eyebrow">몰랐던 기록 · 이미 적은 결과</p></div>
+    </div>
+
+    <div class="demo-tokens">
+      <div>
+        <p class="oml-eyebrow">간격</p>
+        <div class="demo-space"><span class="oml-mono oml-muted">sp-1</span><i style="width:var(--oml-sp-1)"></i></div>
+        <div class="demo-space"><span class="oml-mono oml-muted">sp-2</span><i style="width:var(--oml-sp-2)"></i></div>
+        <div class="demo-space"><span class="oml-mono oml-muted">sp-3</span><i style="width:var(--oml-sp-3)"></i></div>
+        <div class="demo-space"><span class="oml-mono oml-muted">sp-4</span><i style="width:var(--oml-sp-4)"></i></div>
+        <div class="demo-space"><span class="oml-mono oml-muted">sp-5</span><i style="width:var(--oml-sp-5)"></i></div>
+        <div class="demo-space"><span class="oml-mono oml-muted">sp-6</span><i style="width:var(--oml-sp-6)"></i></div>
+        <div class="demo-space"><span class="oml-mono oml-muted">sp-7</span><i style="width:var(--oml-sp-7)"></i></div>
+        <div class="demo-space"><span class="oml-mono oml-muted">sp-8</span><i style="width:var(--oml-sp-8)"></i></div>
+      </div>
+      <div>
+        <p class="oml-eyebrow">모서리</p>
+        <div class="demo-radius">
+          <div style="border-radius:var(--oml-r-1)"><span class="oml-mono oml-muted">r-1</span></div>
+          <div style="border-radius:var(--oml-r-2)"><span class="oml-mono oml-muted">r-2</span></div>
+          <div style="border-radius:var(--oml-r-3)"><span class="oml-mono oml-muted">r-3</span></div>
+          <div style="border-radius:var(--oml-r-pill);justify-content:center;align-items:center"><span class="oml-mono oml-muted">pill</span></div>
+        </div>
+      </div>
+      <div>
+        <p class="oml-eyebrow">그림자와 빛</p>
+        <div class="demo-shadow">
+          <div style="box-shadow:var(--oml-shadow-1)"><span class="oml-mono oml-muted">shadow-1</span></div>
+          <div style="box-shadow:var(--oml-shadow-2)"><span class="oml-mono oml-muted">shadow-2</span></div>
+          <div style="box-shadow:var(--oml-glow-1)"><span class="oml-mono oml-muted">glow-1</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="oml-horizon">
+
+<!-- 2. 지원자 면 부품 -->
+<section class="demo-sec" aria-labelledby="sec-applicant">
+  <div class="demo-wrap">
+    <div class="demo-head">
+      <p class="oml-eyebrow" id="sec-applicant">2 · 지원자 면의 부품</p>
+      <h2 class="oml-h1">맥 속 우주에서 쓰는 것들</h2>
+    </div>
+
+    <div class="demo-grid">
+      <div class="oml-card">
+        <p class="oml-eyebrow demo-card-title">단추</p>
+        <div class="demo-stack">
+          <div class="demo-flex">
+            <button type="button" class="oml-btn oml-btn--primary">기록 찾기 시작</button>
+            <button type="button" class="oml-btn">나중에</button>
+            <button type="button" class="oml-btn oml-btn--ghost">자세히</button>
+            <button type="button" class="oml-btn oml-btn--quiet">닫기</button>
+          </div>
+          <div class="demo-flex">
+            <button type="button" class="oml-btn oml-btn--primary oml-btn--sm">받기</button>
+            <button type="button" class="oml-btn oml-btn--ghost oml-btn--sm">고치기</button>
+            <button type="button" class="oml-btn oml-btn--quiet oml-btn--sm">넘기기</button>
+            <button type="button" class="oml-btn oml-btn--sm" disabled>쓸 수 없음</button>
+          </div>
+          <div class="demo-flex">
+            <button type="button" class="oml-btn oml-btn--primary oml-btn--lg">공유 링크 만들기</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="oml-card">
+        <p class="oml-eyebrow demo-card-title">입력</p>
+        <div class="demo-stack">
+          <label class="oml-field">
+            <span class="oml-field__label">찾을 폴더</span>
+            <input class="oml-input" type="text" placeholder="예: 작업 폴더 전체">
+            <span class="oml-field__hint">기록은 이 맥 밖으로 나가지 않습니다.</span>
+          </label>
+          <label class="oml-field">
+            <span class="oml-field__label">지원하는 직무</span>
+            <textarea class="oml-textarea" placeholder="공고에서 중요한 문장을 붙여 넣습니다"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="oml-card">
+        <p class="oml-eyebrow demo-card-title">믿음 등급</p>
+        <div class="demo-stack">
+          <div><span class="oml-badge" data-grade="A"><b class="oml-badge__letter">A</b><span class="oml-badge__text">제3자 기록 · 검증 가능</span></span></div>
+          <div><span class="oml-badge" data-grade="B"><b class="oml-badge__letter">B</b><span class="oml-badge__text">제3자 기록 · 검증 어려움</span></span></div>
+          <div><span class="oml-badge" data-grade="C"><b class="oml-badge__letter">C</b><span class="oml-badge__text">자기 기록</span></span></div>
+          <div class="demo-flex">
+            <span class="oml-muted" style="font-size:12px">작게</span>
+            <span class="oml-badge oml-badge--sm" data-grade="A" role="img" aria-label="A 제3자 기록 · 검증 가능" title="A 제3자 기록 · 검증 가능"><b class="oml-badge__letter">A</b></span>
+            <span class="oml-badge oml-badge--sm" data-grade="B" role="img" aria-label="B 제3자 기록 · 검증 어려움" title="B 제3자 기록 · 검증 어려움"><b class="oml-badge__letter">B</b></span>
+            <span class="oml-badge oml-badge--sm" data-grade="C" role="img" aria-label="C 자기 기록" title="C 자기 기록"><b class="oml-badge__letter">C</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="oml-card">
+        <p class="oml-eyebrow demo-card-title">평가 축</p>
+        <div class="demo-flex">
+          <span class="oml-axis" data-axis="direct">지시하기</span>
+          <span class="oml-axis" data-axis="verify">검증하기</span>
+          <span class="oml-axis" data-axis="correct">바로잡기</span>
+          <span class="oml-axis" data-axis="learn">이해하고 배우기</span>
+        </div>
+        <p class="oml-eyebrow demo-card-title" style="margin-top:24px">가림</p>
+        <p style="margin:0;color:var(--oml-text-2)">설정 파일의 <span class="oml-redacted" role="img" aria-label="가려진 내용" style="--w:7em"><span class="oml-redacted__label" aria-hidden="true">가림</span></span> 값을 바꾸자 오류가 사라졌다.</p>
+      </div>
+
+      <div class="oml-card">
+        <p class="oml-eyebrow demo-card-title">근거 판정</p>
+        <div class="demo-stack">
+          <div class="oml-judge" data-state="pass" style="--v:.82" role="meter" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.82" aria-label="근거 판정 0.82, 기준 0.70, 근거 충분">
+            <span class="oml-judge__label">근거 판정</span>
+            <span class="oml-judge__track"><span class="oml-judge__fill"></span><span class="oml-judge__tick"><span>0.70</span></span></span>
+            <span class="oml-judge__value">0.82</span>
+            <span class="oml-judge__state">근거 충분</span>
+          </div>
+          <div class="oml-judge" data-state="fail" style="--v:.55" role="meter" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.55" aria-label="근거 판정 0.55, 기준 0.70, 근거 부족">
+            <span class="oml-judge__label">근거 판정</span>
+            <span class="oml-judge__track"><span class="oml-judge__fill"></span><span class="oml-judge__tick"><span>0.70</span></span></span>
+            <span class="oml-judge__value">0.55</span>
+            <span class="oml-judge__state">근거 부족</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="oml-card">
+        <p class="oml-eyebrow demo-card-title">둘 중 하나</p>
+        <div class="oml-seg" role="group" aria-label="보기 고르기">
+          <button type="button" aria-pressed="true">변화 보기</button>
+          <button type="button" aria-pressed="false">최종 본문만</button>
+        </div>
+        <p class="oml-eyebrow demo-card-title" style="margin-top:24px">판 위의 판</p>
+        <div class="oml-card oml-card--raised" style="padding:16px">
+          <p style="margin:0;color:var(--oml-text-2)">올려놓은 카드. 한 층 위의 금속면.</p>
+        </div>
+      </div>
+
+      <div class="oml-card demo-span">
+        <p class="oml-eyebrow demo-card-title">찾은 기록</p>
+        <div class="oml-table">
+          <div class="oml-row">
+            <div class="oml-row__source"><span class="oml-row__name">코딩 에이전트 세션</span><span class="oml-row__role">몰랐던 기록</span></div>
+            <div class="oml-row__big oml-num">세션 1,531개</div>
+            <div class="oml-row__sub">대화 19,033턴 · 2026-07-03 ~ 12-10</div>
+            <span class="oml-badge" data-grade="B"><b class="oml-badge__letter">B</b><span class="oml-badge__text">제3자 기록 · 검증 어려움</span></span>
+          </div>
+          <div class="oml-row">
+            <div class="oml-row__source"><span class="oml-row__name">GitHub</span><span class="oml-row__role">이미 적은 결과</span></div>
+            <div class="oml-row__big">기록 있음</div>
+            <div class="oml-row__sub">공개 저장소의 커밋과 이슈</div>
+            <span class="oml-badge" data-grade="A"><b class="oml-badge__letter">A</b><span class="oml-badge__text">제3자 기록 · 검증 가능</span></span>
+          </div>
+          <div class="oml-row">
+            <div class="oml-row__source"><span class="oml-row__name">메모</span><span class="oml-row__role">몰랐던 기록</span></div>
+            <div class="oml-row__big">기록 있음</div>
+            <div class="oml-row__sub">직접 쓴 회고와 공부 기록</div>
+            <span class="oml-badge" data-grade="C"><b class="oml-badge__letter">C</b><span class="oml-badge__text">자기 기록</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-two" style="margin-top:16px">
+      <div class="oml-card">
+        <p class="oml-eyebrow demo-card-title">대화</p>
+        <ol class="oml-chat">
+          <li class="oml-bubble" data-from="me"><span class="oml-bubble__who">나</span>이 기록에서 내가 직접 검증한 장면만 골라 줘.</li>
+          <li class="oml-bubble" data-from="agent"><span class="oml-bubble__who">One More Line</span>검증한 장면을 찾았습니다. 원문 일부는 가렸습니다: <span class="oml-redacted" role="img" aria-label="가려진 내용"><span class="oml-redacted__label" aria-hidden="true">가림</span></span></li>
+          <li class="oml-bubble" data-from="me"><span class="oml-bubble__who">나</span>그중 이력서에 아직 없는 것만.</li>
+        </ol>
+      </div>
+
+      <article class="oml-scene">
+        <header class="oml-scene__head">
+          <span class="oml-scene__source">코딩 에이전트 세션</span>
+          <span class="oml-scene__meta">2026-07-03 · #0412</span>
+          <span class="oml-badge" data-grade="B"><b class="oml-badge__letter">B</b><span class="oml-badge__text">제3자 기록 · 검증 어려움</span></span>
+        </header>
+        <ol class="oml-scene__turns">
+          <li class="oml-turn" data-from="me"><span class="oml-turn__who">나</span><p class="oml-turn__text">책 정보를 고쳐도 검색 결과가 그대로야. 캐시 비우는 조건부터 다시 봐 줘.</p></li>
+          <li class="oml-turn" data-from="agent"><span class="oml-turn__who">에이전트</span><p class="oml-turn__text">저장할 때 해당 키를 지우는 처리가 빠져 있었습니다. <span class="oml-redacted" role="img" aria-label="가려진 내용"><span class="oml-redacted__label" aria-hidden="true">가림</span></span> 파일에 추가했습니다.</p></li>
+          <li class="oml-turn" data-from="me"><span class="oml-turn__who">나</span><p class="oml-turn__text">고치기 전에 그 경우를 재현하는 테스트부터 만들고, 실패하는지 먼저 보여 줘.</p></li>
+        </ol>
+        <div class="oml-scene__foot">
+          <div class="oml-judge" data-state="pass" style="--v:.82" role="meter" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.82" aria-label="근거 판정 0.82, 기준 0.70, 근거 충분">
+            <span class="oml-judge__label">근거 판정</span>
+            <span class="oml-judge__track"><span class="oml-judge__fill"></span><span class="oml-judge__tick"><span>0.70</span></span></span>
+            <span class="oml-judge__value">0.82</span>
+            <span class="oml-judge__state">근거 충분</span>
+          </div>
+          <div class="oml-scene__axes">
+            <span class="oml-axis" data-axis="verify">검증하기</span>
+            <span class="oml-axis" data-axis="correct">바로잡기</span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<hr class="oml-horizon">
+
+<!-- 3. 핵심 장면 1: 이력서와 제안 -->
+<section class="demo-sec" aria-labelledby="sec-review">
+  <div class="demo-wrap">
+    <div class="demo-head">
+      <p class="oml-eyebrow" id="sec-review">3 · 핵심 장면 · 이력서에 먼지가 붙는다</p>
+      <h2 class="oml-h1">제안을 받거나 넘긴다</h2>
+      <p class="oml-lead">문서 편집기의 제안 모드처럼, 기존 줄에 세부 내용을 더하거나 줄 사이에 새 줄을 넣는다. 받으면 먼지가 글자 속으로 스며들고 빛이 한 번 지나간다.</p>
+    </div>
+
+    <div class="oml-review" id="review">
+      <div class="oml-review__inner">
+        <div class="oml-review__bar">
+          <div class="oml-seg" role="group" aria-label="이력서 보기">
+            <button type="button" data-view="diff" aria-pressed="true">변화 보기</button>
+            <button type="button" data-view="final" aria-pressed="false">최종 본문만</button>
+          </div>
+          <button type="button" class="oml-btn oml-btn--quiet oml-btn--sm" data-act="replay">다시 보기</button>
+        </div>
+
+        <article class="oml-sheet" id="sheet" data-view="diff" aria-label="이력서">
+          <header class="oml-sheet__head">
+            <h3 class="oml-sheet__name">지원자</h3>
+            <p class="oml-sheet__meta">신입 소프트웨어 개발자 · 연락처 <span class="oml-redacted" role="img" aria-label="가려진 내용" style="--w:8em"><span class="oml-redacted__label" aria-hidden="true">가림</span></span></p>
+          </header>
+
+          <section class="oml-sheet__section">
+            <h4 class="oml-sheet__title">프로젝트</h4>
+
+            <div class="oml-sheet__item">
+              <div class="oml-sheet__item-head">
+                <p class="oml-sheet__item-title">독서 기록 웹 앱 · 개인 프로젝트</p>
+                <span class="oml-sheet__item-when">2026-07-03 ~ 12-10</span>
+              </div>
+              <ul class="oml-sheet__list">
+                <li class="oml-line"><span class="oml-line__text">책 검색과 메모를 한곳에 모으는 웹 앱을 혼자 설계하고 배포</span></li>
+                <li class="oml-line" data-kind="detail" data-state="proposed">
+                  <span class="oml-line__text">검색 응답이 느린 문제를 찾아 캐시를 도입<ins class="oml-add">, <span data-text>에이전트가 처음 낸 설계에서 빠진 캐시 비우기 조건을 테스트로 먼저 드러내 바로잡음</span></ins></span>
+                  <span class="oml-motes" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <aside class="oml-suggest-card" aria-label="세부 내용 제안">
+                    <div class="oml-suggest-card__head">
+                      <span class="oml-eyebrow">세부 내용 더하기</span>
+                      <span class="oml-axis" data-axis="verify">검증하기</span>
+                    </div>
+                    <p class="oml-suggest-card__text">에이전트가 처음 낸 설계에서 빠진 캐시 비우기 조건을 테스트로 먼저 드러내 바로잡음</p>
+                    <div class="oml-suggest-card__ev">
+                      <span>코딩 에이전트 세션 · <span class="oml-mono">2026-07-03 · #0412</span></span>
+                      <span class="oml-badge oml-badge--sm" data-grade="B" role="img" aria-label="B 제3자 기록 · 검증 어려움" title="B 제3자 기록 · 검증 어려움"><b class="oml-badge__letter">B</b></span>
+                    </div>
+                    <div class="oml-judge oml-judge--compact" data-state="pass" style="--v:.82" role="meter" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.82" aria-label="근거 판정 0.82, 기준 0.70, 근거 충분">
+                      <span class="oml-judge__label">근거 판정</span>
+                      <span class="oml-judge__track"><span class="oml-judge__fill"></span><span class="oml-judge__tick"><span>0.70</span></span></span>
+                      <span class="oml-judge__value">0.82</span>
+                      <span class="oml-judge__state">근거 충분</span>
+                    </div>
+                    <div class="oml-suggest-card__actions">
+                      <button type="button" class="oml-btn oml-btn--primary oml-btn--sm" data-act="accept">받기</button>
+                      <button type="button" class="oml-btn oml-btn--ghost oml-btn--sm" data-act="edit" aria-pressed="false">고치기</button>
+                      <button type="button" class="oml-btn oml-btn--quiet oml-btn--sm" data-act="skip">넘기기</button>
+                    </div>
+                  </aside>
+                </li>
+                <li class="oml-line"><span class="oml-line__text">사용자 의견을 받아 화면 흐름을 다시 정리</span></li>
+              </ul>
+            </div>
+
+            <div class="oml-sheet__item">
+              <div class="oml-sheet__item-head">
+                <p class="oml-sheet__item-title">동아리 일정 관리 서비스 · 팀 프로젝트</p>
+              </div>
+              <ul class="oml-sheet__list">
+                <li class="oml-line"><span class="oml-line__text">백엔드 API와 데이터 모델 설계를 맡음</span></li>
+                <li class="oml-line"><span class="oml-line__text">배포 전에 도는 테스트를 붙여 같은 오류가 다시 나지 않게 함</span></li>
+                <li class="oml-line"><span class="oml-line__text">팀원과 코드 리뷰 규칙을 정해 함께 운영</span></li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="oml-sheet__section">
+            <h4 class="oml-sheet__title">스스로 공부한 것</h4>
+            <ul class="oml-sheet__list">
+              <li class="oml-line"><span class="oml-line__text">데이터베이스 색인 구조를 공식 문서로 공부하고 글로 정리</span></li>
+              <li class="oml-line" data-kind="insert" data-state="proposed">
+                <span class="oml-line__text"><ins class="oml-add"><span data-text>낯선 인증 방식을 공식 문서로 익히고, 에이전트에게 단계를 나눠 지시해 로그인 기능을 완성</span></ins></span>
+                <span class="oml-motes" aria-hidden="true"><i></i><i></i><i></i></span>
+                <aside class="oml-suggest-card" aria-label="새 줄 제안">
+                  <div class="oml-suggest-card__head">
+                    <span class="oml-eyebrow">새 줄 더하기</span>
+                    <span class="oml-axis" data-axis="learn">이해하고 배우기</span>
+                  </div>
+                  <p class="oml-suggest-card__text">낯선 인증 방식을 공식 문서로 익히고, 에이전트에게 단계를 나눠 지시해 로그인 기능을 완성</p>
+                  <div class="oml-suggest-card__ev">
+                    <span>코딩 에이전트 세션 · <span class="oml-mono">2026-12-10 · #0927</span></span>
+                    <span class="oml-badge oml-badge--sm" data-grade="B" role="img" aria-label="B 제3자 기록 · 검증 어려움" title="B 제3자 기록 · 검증 어려움"><b class="oml-badge__letter">B</b></span>
+                  </div>
+                  <div class="oml-judge oml-judge--compact" data-state="pass" style="--v:.76" role="meter" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.76" aria-label="근거 판정 0.76, 기준 0.70, 근거 충분">
+                    <span class="oml-judge__label">근거 판정</span>
+                    <span class="oml-judge__track"><span class="oml-judge__fill"></span><span class="oml-judge__tick"><span>0.70</span></span></span>
+                    <span class="oml-judge__value">0.76</span>
+                    <span class="oml-judge__state">근거 충분</span>
+                  </div>
+                  <div class="oml-suggest-card__actions">
+                    <button type="button" class="oml-btn oml-btn--primary oml-btn--sm" data-act="accept">받기</button>
+                    <button type="button" class="oml-btn oml-btn--ghost oml-btn--sm" data-act="edit" aria-pressed="false">고치기</button>
+                    <button type="button" class="oml-btn oml-btn--quiet oml-btn--sm" data-act="skip">넘기기</button>
+                  </div>
+                </aside>
+              </li>
+              <li class="oml-line"><span class="oml-line__text">오픈 소스 프로젝트의 문서 개선에 참여</span></li>
+            </ul>
+          </section>
+
+          <section class="oml-sheet__section">
+            <h4 class="oml-sheet__title">기술</h4>
+            <ul class="oml-sheet__list">
+              <li class="oml-line"><span class="oml-line__text">Python · TypeScript · SQL · Git</span></li>
+            </ul>
+          </section>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 채용 담당자 면 -->
+<section class="demo-recruiter" data-surface="recruiter" aria-labelledby="sec-recruiter">
+  <header class="oml-topband" data-surface="applicant">
+    <div class="oml-topband__inner">
+      <span class="oml-wordmark">
+        <svg class="oml-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1c.7 6.2 4.8 10.3 11 11-6.2.7-10.3 4.8-11 11-.7-6.2-4.8-10.3-11-11 6.2-.7 10.3-4.8 11-11z"/></svg>
+        <span>One More Line</span>
+      </span>
+      <span class="oml-topband__meta">지원자가 공유한 기록</span>
+    </div>
+    <div class="oml-horizon"></div>
+  </header>
+
+  <div class="demo-sec">
+    <div class="demo-wrap">
+      <div class="demo-head">
+        <p class="oml-eyebrow" id="sec-recruiter">4 · 채용 담당자 면 · 같은 별빛이 닿은 밝은 면</p>
+        <h2 class="oml-h1">지원자의 작업 기록에 물어보기</h2>
+        <div class="demo-meta">
+          <span class="oml-num" style="color:var(--oml-text-2)">세션 1,531개 · 대화 19,033턴 · 2026-07-03 ~ 12-10</span>
+          <span class="oml-badge" data-grade="A"><b class="oml-badge__letter">A</b><span class="oml-badge__text">제3자 기록 · 검증 가능</span></span>
+          <span class="oml-badge" data-grade="B"><b class="oml-badge__letter">B</b><span class="oml-badge__text">제3자 기록 · 검증 어려움</span></span>
+          <span class="oml-badge" data-grade="C"><b class="oml-badge__letter">C</b><span class="oml-badge__text">자기 기록</span></span>
+        </div>
+      </div>
+
+      <div class="demo-two">
+        <div class="oml-qa">
+          <form class="oml-ask" onsubmit="return false">
+            <input class="oml-input" type="text" aria-label="질문" placeholder="이 지원자에게 궁금한 것을 물어보세요">
+            <button type="submit" class="oml-btn oml-btn--primary oml-btn--lg">묻기</button>
+          </form>
+
+          <p class="oml-question">AI 코딩 도구가 낸 결과를 그대로 쓰나요, 직접 확인하나요?</p>
+          <div class="oml-answer">
+            <p>직접 확인한 기록이 남아 있습니다. 독서 기록 앱에 캐시를 넣을 때, 에이전트가 처음 낸 설계에서 캐시 비우기 조건이 빠진 것을 지원자가 테스트로 먼저 드러낸 뒤 바로잡게 했습니다(대화 <span class="oml-mono">#0412</span>). 같은 수정은 공개 저장소의 커밋으로도 확인됩니다.</p>
+            <p>다만 인증 방식을 혼자 익혔다는 부분은 지원자 본인의 메모뿐이라 근거가 부족합니다.</p>
+          </div>
+
+          <details class="oml-sources">
+            <summary>
+              <span><span class="oml-sources__when-closed">출처 <span class="oml-sources__count">3</span>개 펼치기</span><span class="oml-sources__when-open">출처 <span class="oml-sources__count">3</span>개 접기</span></span>
+              <span class="oml-sources__grades">
+                <span class="oml-badge oml-badge--sm" data-grade="B" role="img" aria-label="B 제3자 기록 · 검증 어려움" title="B 제3자 기록 · 검증 어려움"><b class="oml-badge__letter">B</b></span>
+                <span class="oml-badge oml-badge--sm" data-grade="A" role="img" aria-label="A 제3자 기록 · 검증 가능" title="A 제3자 기록 · 검증 가능"><b class="oml-badge__letter">A</b></span>
+                <span class="oml-badge oml-badge--sm" data-grade="C" role="img" aria-label="C 자기 기록" title="C 자기 기록"><b class="oml-badge__letter">C</b></span>
+              </span>
+              <span class="oml-sources__chev" aria-hidden="true"></span>
+            </summary>
+            <div class="oml-sources__rule" aria-hidden="true"></div>
+            <div class="oml-sources__list">
+              <article class="oml-scene">
+                <header class="oml-scene__head">
+                  <span class="oml-scene__source">코딩 에이전트 세션</span>
+                  <span class="oml-scene__meta">2026-07-03 · #0412</span>
+                  <span class="oml-badge" data-grade="B"><b class="oml-badge__letter">B</b><span class="oml-badge__text">제3자 기록 · 검증 어려움</span></span>
+                </header>
+                <ol class="oml-scene__turns">
+                  <li class="oml-turn" data-from="me"><span class="oml-turn__who">지원자</span><p class="oml-turn__text">고치기 전에 그 경우를 재현하는 테스트부터 만들고, 실패하는지 먼저 보여 줘.</p></li>
+                  <li class="oml-turn" data-from="agent"><span class="oml-turn__who">에이전트</span><p class="oml-turn__text">테스트가 실패합니다. <span class="oml-redacted" role="img" aria-label="가려진 내용"><span class="oml-redacted__label" aria-hidden="true">가림</span></span> 저장 시점에 키를 지우도록 고치겠습니다.</p></li>
+                </ol>
+                <div class="oml-scene__foot">
+                  <div class="oml-judge" data-state="pass" style="--v:.82" role="meter" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.82" aria-label="근거 판정 0.82, 기준 0.70, 근거 충분">
+                    <span class="oml-judge__label">근거 판정</span>
+                    <span class="oml-judge__track"><span class="oml-judge__fill"></span><span class="oml-judge__tick"><span>0.70</span></span></span>
+                    <span class="oml-judge__value">0.82</span>
+                    <span class="oml-judge__state">근거 충분</span>
+                  </div>
+                  <div class="oml-scene__axes"><span class="oml-axis" data-axis="verify">검증하기</span><span class="oml-axis" data-axis="correct">바로잡기</span></div>
+                </div>
+              </article>
+              <article class="oml-scene">
+                <header class="oml-scene__head">
+                  <span class="oml-scene__source">GitHub 커밋</span>
+                  <span class="oml-scene__meta">2026-07-03 · 공개 저장소</span>
+                  <span class="oml-badge" data-grade="A"><b class="oml-badge__letter">A</b><span class="oml-badge__text">제3자 기록 · 검증 가능</span></span>
+                </header>
+                <ol class="oml-scene__turns">
+                  <li class="oml-turn" data-from="me"><span class="oml-turn__who">커밋</span><p class="oml-turn__text">저장할 때 검색 캐시를 비우도록 고침. 재현 테스트 함께 추가.</p></li>
+                </ol>
+                <div class="oml-scene__foot">
+                  <div class="oml-judge" data-state="pass" style="--v:.76" role="meter" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.76" aria-label="근거 판정 0.76, 기준 0.70, 근거 충분">
+                    <span class="oml-judge__label">근거 판정</span>
+                    <span class="oml-judge__track"><span class="oml-judge__fill"></span><span class="oml-judge__tick"><span>0.70</span></span></span>
+                    <span class="oml-judge__value">0.76</span>
+                    <span class="oml-judge__state">근거 충분</span>
+                  </div>
+                  <div class="oml-scene__axes"><span class="oml-axis" data-axis="correct">바로잡기</span></div>
+                </div>
+              </article>
+              <article class="oml-scene">
+                <header class="oml-scene__head">
+                  <span class="oml-scene__source">메모</span>
+                  <span class="oml-scene__meta">2026-12-10</span>
+                  <span class="oml-badge" data-grade="C"><b class="oml-badge__letter">C</b><span class="oml-badge__text">자기 기록</span></span>
+                </header>
+                <ol class="oml-scene__turns">
+                  <li class="oml-turn" data-from="me"><span class="oml-turn__who">메모</span><p class="oml-turn__text">인증 흐름을 공식 문서로 다시 읽음. <span class="oml-redacted" role="img" aria-label="가려진 내용"><span class="oml-redacted__label" aria-hidden="true">가림</span></span> 설정은 따로 적어 둠.</p></li>
+                </ol>
+                <div class="oml-scene__foot">
+                  <div class="oml-judge" data-state="fail" style="--v:.55" role="meter" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.55" aria-label="근거 판정 0.55, 기준 0.70, 근거 부족">
+                    <span class="oml-judge__label">근거 판정</span>
+                    <span class="oml-judge__track"><span class="oml-judge__fill"></span><span class="oml-judge__tick"><span>0.70</span></span></span>
+                    <span class="oml-judge__value">0.55</span>
+                    <span class="oml-judge__state">근거 부족</span>
+                  </div>
+                  <div class="oml-scene__axes"><span class="oml-axis" data-axis="learn">이해하고 배우기</span></div>
+                </div>
+              </article>
+            </div>
+          </details>
+        </div>
+
+        <div class="demo-stack">
+          <div class="oml-card">
+            <p class="oml-eyebrow demo-card-title">단추</p>
+            <div class="demo-flex">
+              <button type="button" class="oml-btn oml-btn--primary">질문하기</button>
+              <button type="button" class="oml-btn">출처만 보기</button>
+              <button type="button" class="oml-btn oml-btn--ghost">링크 복사</button>
+              <button type="button" class="oml-btn oml-btn--quiet">처음으로</button>
+              <button type="button" class="oml-btn" disabled>만료됨</button>
+            </div>
+          </div>
+          <div class="oml-card">
+            <p class="oml-eyebrow demo-card-title">입력</p>
+            <label class="oml-field">
+              <span class="oml-field__label">메모 남기기</span>
+              <input class="oml-input" type="text" placeholder="면접에서 더 물어볼 것">
+              <span class="oml-field__hint">답은 지원자가 공유한 기록 안에서만 찾습니다. 원문 일부는 가려져 있습니다.</span>
+            </label>
+          </div>
+          <div class="oml-card">
+            <p class="oml-eyebrow demo-card-title">평가 축 · 가림</p>
+            <div class="demo-flex">
+              <span class="oml-axis" data-axis="direct">지시하기</span>
+              <span class="oml-axis" data-axis="verify">검증하기</span>
+              <span class="oml-axis" data-axis="correct">바로잡기</span>
+              <span class="oml-axis" data-axis="learn">이해하고 배우기</span>
+              <span class="oml-redacted" role="img" aria-label="가려진 내용"><span class="oml-redacted__label" aria-hidden="true">가림</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* 부품 갤러리의 움직임. 앱에서도 같은 순서로 클래스와 속성을 바꾸면 된다. */
+(function () {
+  var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var LAND_MS = rm ? 200 : 900, SKIP_MS = rm ? 160 : 360;
+  var review = document.getElementById('review');
+  var sheet = document.getElementById('sheet');
+  var initial = sheet.innerHTML;
+  var timers = [];
+
+  function setView(v) {
+    sheet.setAttribute('data-view', v);
+    review.querySelectorAll('[data-view]').forEach(function (b) {
+      if (b !== sheet) b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === v));
+    });
+  }
+
+  function stopEditing(line) {
+    var t = line.querySelector('.oml-suggest-card__text');
+    var b = line.querySelector('[data-act="edit"]');
+    if (t) t.setAttribute('contenteditable', 'false');
+    if (b) { b.textContent = '고치기'; b.setAttribute('aria-pressed', 'false'); }
+  }
+
+  review.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || !review.contains(b)) return;
+    if (b.hasAttribute('data-view')) { setView(b.getAttribute('data-view')); return; }
+    var act = b.getAttribute('data-act');
+    if (act === 'replay') {
+      timers.forEach(clearTimeout); timers = [];
+      sheet.innerHTML = initial;
+      setView('diff');
+      return;
+    }
+    var line = b.closest('.oml-line');
+    if (!line || line.getAttribute('data-state') !== 'proposed') return;
+    if (act === 'accept') {
+      stopEditing(line);
+      line.classList.add('is-landing');
+      timers.push(setTimeout(function () {
+        line.classList.remove('is-landing');
+        line.setAttribute('data-state', 'accepted');
+      }, LAND_MS));
+    } else if (act === 'skip') {
+      stopEditing(line);
+      line.classList.add('is-skipping');
+      timers.push(setTimeout(function () {
+        line.classList.remove('is-skipping');
+        line.setAttribute('data-state', 'skipped');
+      }, SKIP_MS));
+    } else if (act === 'edit') {
+      var t = line.querySelector('.oml-suggest-card__text');
+      var on = t.getAttribute('contenteditable') !== 'true';
+      t.setAttribute('contenteditable', on ? 'true' : 'false');
+      b.textContent = on ? '고치기 끝' : '고치기';
+      b.setAttribute('aria-pressed', String(on));
+      if (on) t.focus();
+    }
+  });
+
+  // 고치기: 카드의 문장을 바꾸면 종이 위의 더해질 문장도 같이 바뀐다
+  sheet.addEventListener('input', function (e) {
+    var t = e.target.closest && e.target.closest('.oml-suggest-card__text');
+    if (!t) return;
+    var target = t.closest('.oml-line').querySelector('.oml-add [data-text]');
+    if (target) target.textContent = t.textContent;
+  });
+
+  // 출처 펼치기: 다시 펼칠 때마다 선 긋기와 카드 떠오르기를 처음부터
+  document.querySelectorAll('.oml-sources').forEach(function (d) {
+    d.addEventListener('toggle', function () {
+      if (!d.open) return;
+      d.querySelectorAll('.oml-sources__rule, .oml-sources__list > *, .oml-judge__fill').forEach(function (el) {
+        el.style.animation = 'none';
+        void el.offsetWidth;
+        el.style.animation = '';
+      });
+    });
+  });
+})();
+</script>
+
+<script src="cosmos.js"></script>
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var idle = document.getElementById('idle');
+  var fpsEl = document.getElementById('fps');
+  var q = new URLSearchParams(location.search);
+  var current = null, timers = [];
+
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clear() {
+    timers.forEach(clearTimeout); timers = [];
+    if (current) { current.destroy(); current = null; }
+  }
+
+  // 구현에서는 /api/setup/scan 응답이 올 때마다 addSource → resolveSource를 부른다.
+  // 여기서는 시간을 흉내 낸다. 숫자는 과제에 적힌 예시 값만 쓴다.
+  function playFirstRun(rm) {
+    clear();
+    idle.style.display = 'none';
+    var c = current = OneMoreLineCosmos.mount(stage, { mode: 'first-run', reducedMotion: rm ? true : undefined });
+    later(function () { c.addSource({ id: 'sessions', label: '코딩 에이전트 세션', role: '몰랐던 기록' }); }, 500);
+    later(function () { c.addSource({ id: 'browser', label: '브라우저 기록', role: '몰랐던 기록' }); }, 1500);
+    later(function () { c.resolveSource('sessions', { big: '세션 1,531개', sub: '대화 19,033턴 · 2026-07-03 ~ 12-10' }); }, 3300);
+    later(function () { c.addSource({ id: 'github', label: 'GitHub', role: '이미 적은 결과' }); }, 4300);
+    later(function () { c.resolveSource('browser', { big: '기록 있음', sub: '숫자는 앱이 넘겨 줍니다' }); }, 6000);
+    later(function () { c.addSource({ id: 'mail', label: '메일', role: '이미 적은 결과' }); }, 6800);
+    later(function () { c.resolveSource('github', { big: '기록 있음', sub: '숫자는 앱이 넘겨 줍니다' }); }, 8600);
+    later(function () { c.skipSource('mail', { big: '연결 안 됨', sub: '나중에 연결할 수 있습니다' }); }, 10200);
+    later(function () {
+      c.finish({ status: '이 맥에 이만큼 남아 있었습니다' }).then(function () {
+        c.setAction({ label: '기록 고르러 가기', onClick: function () {
+          c.exit().then(function () { if (current === c) { c.destroy(); current = null; idle.style.display = ''; idle.textContent = '여기서 기록 고르기 화면으로 넘어갑니다'; } });
+        } });
+        if (q.get('loop')) later(function () { c.exit().then(function () { playFirstRun(rm); }); }, 4000);
+      });
+    }, 11000);
+  }
+
+  function playOpen() {
+    clear();
+    idle.style.display = 'none';
+    var c = current = OneMoreLineCosmos.mount(stage, { mode: 'open' });
+    c.finish().then(function () {
+      if (current === c) { c.destroy(); current = null; idle.style.display = ''; idle.textContent = '여기서 앱 화면으로 넘어갑니다'; }
+    });
+  }
+
+  document.querySelectorAll('[data-play]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.play === 'open') playOpen(); else playFirstRun(!!b.dataset.rm);
+    });
+  });
+  document.getElementById('fullBtn').addEventListener('click', function () {
+    stage.classList.toggle('is-full');
+  });
+
+  // 프레임 시간 재기 (?fps=1)
+  if (q.get('fps')) {
+    var last = 0, acc = [], worst = 0;
+    (function tick(now) {
+      if (last) { var d = now - last; acc.push(d); if (acc.length > 120) acc.shift(); }
+      last = now;
+      if (acc.length && acc.length % 30 === 0) {
+        var s = 0, w = 0; acc.forEach(function (v) { s += v; if (v > w) w = v; });
+        var dbg = current && current._debug;
+        fpsEl.textContent = (1000 / (s / acc.length)).toFixed(1) + ' fps · 최대 ' + w.toFixed(1) + ' ms' +
+          (dbg ? ' · dpr ' + dbg.dpr.toFixed(2) + ' · ' + dbg.canvas.width + '×' + dbg.canvas.height : '');
+        window.__fps = { fps: 1000 / (s / acc.length), worst: w };
+      }
+      requestAnimationFrame(tick);
+    })(0);
+  }
+  if (q.get('full')) stage.classList.add('is-full');
+  if (q.get('stage') === 'open') playOpen();
+  else if (q.get('stage')) playFirstRun(q.get('rm') === '1');
+})();
+</script>
+</body>
+</html>

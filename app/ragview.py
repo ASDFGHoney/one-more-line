@@ -16,7 +16,8 @@ from . import config
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_.\-]{1,120}$")
 _TURN_IN_SECTION = re.compile(r"대화 (\d+)")
-SRC_NAMES = {"sessions": "세션", "github": "GitHub", "mail": "메일", "browser": "브라우저 기록"}
+_FILE_HEAD = re.compile(r"^(# 문서 파일:.*|- (출처|형식|날짜):.*)$\n?", re.M)
+SRC_NAMES = {"sessions": "세션", "github": "GitHub", "mail": "메일", "browser": "브라우저 기록", "files": "문서 파일"}
 
 
 def rag_home(rag_id: str) -> Path:
@@ -147,7 +148,8 @@ def make_fact_scene(home: Path, stem: str, with_turns: bool = False) -> dict | N
         "sid": stem, "source": f["source"], "kind": "fact", "grade": grade,
         "badge": config.GRADE_BADGES.get(grade, grade), "verify_url": f.get("verify_url"),
         "title": f.get("title", ""), "project": f.get("group", ""),
-        "agent_label": config.SOURCE_LABELS.get(f["source"], f["source"]), "date": f.get("date", ""),
+        "agent_label": (f"문서 파일({f.get('kind', '')}) · {f.get('title', '')}" if f["source"] == "files"
+                        else config.SOURCE_LABELS.get(f["source"], f["source"])), "date": f.get("date", ""),
         "turn": None, "quote": f.get("fact", ""), "key": f.get("id", stem),
     }
     if with_turns:
@@ -209,6 +211,12 @@ def lite_retrieve(home: Path, query: str, top_k: int = 6, with_turns: bool = Fal
             scene = make_scene(home, stem, turn, with_turns)
         else:
             scene = make_fact_scene(home, stem, with_turns)
+            if scene and kind == "files":                    # 문서 파일은 검색에 걸린 조각을 근거로 보여 준다
+                part = _FILE_HEAD.sub("", r.get("content") or "").strip()
+                if part:
+                    scene["quote"] = clip(part, 700)
+                    scene["_llm"] = (f"[문서 파일 · {scene['title']} · {scene['date']} · 신뢰도 C(자기 기록)] "
+                                     + clip(part, 1500))
         if not scene or scene["key"] in seen:
             continue
         seen.add(scene["key"])

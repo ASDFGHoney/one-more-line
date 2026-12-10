@@ -24,11 +24,12 @@ _lock = threading.RLock()
 PROGRESS: dict[str, dict] = {}
 
 EMPTY_RULE = {"sources": ["sessions"], "projects": [], "agents": [], "date_from": "", "date_to": "", "axes": [],
-              "excluded": [], "pinned": [], "excluded_scenes": [], "excluded_items": []}
+              "excluded": [], "pinned": [], "excluded_scenes": [], "excluded_items": [], "files_on": []}
 
 
 ALL_ID, PUBLIC_ID = "rag-all", "rag-public"      # 첫 구동에서 자동으로 만드는 두 RAG
-ALL_SOURCES = ["sessions", "github", "mail", "browser"]
+ALL_SOURCES = ["sessions", "github", "mail", "browser", "files"]
+PUBLIC_SOURCES = ["sessions", "github", "mail", "browser"]   # 문서 파일은 공개용에 기본으로 넣지 않는다
 SPARSE_MAX_BYTES = 2 * 1024 * 1024               # 이보다 큰 문서 묶음은 희소 모델 없이 BM25로만 색인한다
 
 
@@ -53,7 +54,7 @@ def norm_rule(rule: dict | None) -> dict:
     out = dict(EMPTY_RULE)
     for k, v in (rule or {}).items():
         out[k] = v
-    for k in ("sources", "projects", "agents", "axes", "excluded", "pinned", "excluded_scenes", "excluded_items"):
+    for k in ("sources", "projects", "agents", "axes", "excluded", "pinned", "excluded_scenes", "excluded_items", "files_on"):
         if not isinstance(out.get(k), list):
             out[k] = []
     if not out["sources"]:
@@ -95,6 +96,10 @@ def ensure_defaults() -> None:
     with _lock:
         rags = load_rags()
         if ALL_ID in rags and PUBLIC_ID in rags:
+            mine = rags[ALL_ID].setdefault("rule", {}).setdefault("sources", [])
+            if "files" not in mine:                          # 문서 파일 출처가 생기기 전에 만든 규칙
+                mine.append("files")
+                save_rags(rags)
             return
         base = {"status": "draft", "stats": None, "built_at": None}
         if ALL_ID not in rags:
@@ -103,7 +108,7 @@ def ensure_defaults() -> None:
         if PUBLIC_ID not in rags:
             projects = [p["name"] for p in catalog.overview()["projects"] if not p["personal"]]
             rags[PUBLIC_ID] = {"id": PUBLIC_ID, **base, "name": "공개용 기본",
-                               "rule": norm_rule({"sources": ALL_SOURCES, "projects": projects})}
+                               "rule": norm_rule({"sources": PUBLIC_SOURCES, "projects": projects})}
         save_rags(rags)
 
 
@@ -131,13 +136,16 @@ def facts_for(rule: dict, source: str) -> tuple[list[dict], int]:
     rule = norm_rule(rule)
     excluded = set(rule["excluded_items"])
     on = source in rule["sources"]
+    files_on = None if (source != "files" or rule.get("all")) else set(rule["files_on"])   # 문서 파일은 켠 것만
     items = []
     for f in sources.load_facts(source):
         grade = f.get("grade", "C")
         items.append({
             "id": f["id"], "source": source, "date": f.get("date", ""), "title": f.get("title", ""),
             "fact": f.get("fact", ""), "grade": grade, "badge": config.GRADE_BADGES.get(grade, grade),
-            "verify_url": f.get("verify_url"), "public": on and f["id"] not in excluded,
+            "verify_url": f.get("verify_url"),
+            "public": on and f["id"] not in excluded and (files_on is None or f["id"] in files_on),
+            "group": f.get("group", "") if source == "files" else "",
         })
     items.sort(key=lambda x: x["date"], reverse=True)
     return items, sum(1 for i in items if i["public"])
@@ -355,6 +363,31 @@ def _build(rag_id: str) -> None:
                                "group": f.get("group", ""), "topics": f.get("topics", [])}
             n += 1
         by_source[src] = n
+    # 3-2) 문서 파일: AutoRAG 파서가 읽은 글을 가려서 넣는다(공개용은 지원자가 켠 파일만)
+    if "files" in rule["sources"]:
+        from .sources import files as files_src
+        files_src.wait(lambda m: _progress(rag_id, step="문서 읽기", message=m))
+        on_ids = {it["id"] for it in facts_for(rule, "files")[0] if it["public"]}
+        (home / "docs" / "files").mkdir(parents=True, exist_ok=True)
+        n = 0
+        todo = [f for f in files_src.entries() if f["id"] in on_ids]
+        for i, f in enumerate(todo):
+            text, c1 = red.redact(files_src.read_text(f))
+            name, c2 = red.redact(f["name"])
+            total += c1 + c2
+            if not text.strip():
+                continue
+            stem = _slug(f["id"])
+            (home / "docs" / "files" / f"{stem}.md").write_text("\n".join(
+                [f"# 문서 파일: {name}", f"- 출처: 문서 파일", f"- 형식: {f['kind']}", f"- 날짜: {f['date']}", "", text, ""]),
+                encoding="utf-8")
+            facts_out[stem] = {"id": f["id"], "source": "files", "date": f["date"], "title": name,
+                               "fact": ragview.clip(" ".join(text.split()), 300), "detail": "", "grade": "C",
+                               "verify_url": None, "group": f["kind"], "kind": f["kind"], "topics": []}
+            n += 1
+            if i % 10 == 0:
+                _progress(rag_id, step="문서 파일", message=f"문서 파일 {i + 1}/{len(todo)}개를 가려서 넣는 중")
+        by_source["files"] = n
     (home / "facts.json").write_text(json.dumps(facts_out, ensure_ascii=False), encoding="utf-8")
 
     dates = [s["date"] for s in kept_sessions if s["date"]]

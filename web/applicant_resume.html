@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One More Line · 이력서 다듬기</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/brand/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* 이 파일의 CSS는 배치와 이 화면에만 있는 모양만 둔다. 색·글꼴·간격은 /brand/theme.css의 --oml-* 토큰을 쓴다. */
 *{box-sizing:border-box}
@@ -32,13 +32,13 @@ button{font:inherit}
 .side select{width:100%;height:32px;margin-bottom:6px;font:inherit;font-size:var(--oml-fs-sm)}
 .center{container:oml-center / inline-size;flex:1 1 0;min-width:0;padding:28px 28px 72px;display:flex;flex-direction:column;gap:16px}
 .pageh{display:flex;flex-direction:column;gap:4px;max-width:720px;width:100%;margin:0 auto}
-.pageh h1{margin:0;font-size:var(--oml-fs-xl);font-weight:400;line-height:1.2}
+.pageh h1{margin:0;font-size:var(--oml-fs-xl);font-weight:600;line-height:1.35;letter-spacing:-.015em}
 .rs-notice{max-width:720px;width:100%;margin:0 auto;padding:10px 14px;border:1px solid var(--oml-warn);border-radius:var(--oml-r-2);background:var(--oml-warn-dim);color:var(--oml-text-1);font-size:var(--oml-fs-sm)}
 .rs-notice.is-build{border-color:var(--oml-line-2);background:var(--oml-surface-1);color:var(--oml-text-2)}
 .rs-notice progress{width:120px;height:6px;vertical-align:middle;margin-left:8px}
 
 /* 레일이 열리면(theme.css와 같은 1080px) 머리글도 종이와 같은 폭에 왼쪽 맞춤 */
-@container oml-center (min-width:1080px){.pageh,.rs-notice{max-width:calc(720px + 28px + 320px)}.pageh,.rs-notice{padding-right:348px}}
+@container oml-center (min-width:1080px){.pageh{max-width:calc(720px + 28px + 320px);padding-right:348px}.rs-notice{margin-left:max(0px,calc((100% - 1068px) / 2));margin-right:auto}}
 
 /* ── 위 띠(보기 전환·상태) ── */
 .rs-bar-l,.rs-bar-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -91,7 +91,7 @@ button{font:inherit}
 .oml-suggest-card__ev > span:first-child{min-width:0;overflow-wrap:anywhere}
 /* 레일에서 다른 카드와 겹칠 자리면 제 줄 바로 아래로 내린다 (theme.css의 좁은 틀 모양과 같다) */
 [data-surface] .oml-line .oml-suggest-card.is-inline{--_fold:translateY(-10px) scaleY(.5);position:relative;top:auto;left:auto;width:auto;max-width:440px;margin:12px 0 8px}
-[data-surface] .oml-line .oml-suggest-card.is-inline::before{left:9px;right:auto;top:-13px;width:1px;height:12px;background:linear-gradient(180deg,var(--oml-paper-add),var(--oml-line-3))}
+[data-surface] .oml-line .oml-suggest-card.is-inline::before{left:9px;right:auto;top:-13px;width:1px;height:12px;background:var(--oml-paper-add)}
 [data-surface] .oml-line .oml-suggest-card.is-inline::after{display:none}
 
 /* 근거 장면 / 펼침 */
@@ -109,7 +109,7 @@ details.rs-ev > .oml-scene{margin-bottom:8px}
 /* ── 이력서 고르기 ── */
 .picker{max-width:720px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:28px 28px 24px}
 .picker h2,.picker p{margin:0}
-.center:has(.picker) .pageh,.center:has(.picker) .rs-notice{max-width:720px;padding-right:0}
+.center:has(.picker) .pageh,.center:has(.picker) .rs-notice{max-width:720px;padding-right:0;margin-left:auto;margin-right:auto}
 .cand{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--oml-line-1);border-radius:var(--oml-r-2);padding:12px 14px;cursor:pointer;background:var(--oml-surface-1)}
 .cand:hover{border-color:var(--oml-line-2)}
 .cand.on{border-color:var(--oml-accent);background:var(--oml-accent-dim)}
@@ -786,8 +786,8 @@ function renderPicker(stage){
   var p = h('section', 'picker oml-card');
   if (!S.rag) {
     if (S.building.length) { p.appendChild(h('div', '', '첫 RAG를 만드는 중입니다. 다 되면 이력서를 고를 수 있습니다.')); stage.appendChild(p); return; }
-    p.appendChild(h('div', '', '먼저 1번 화면에서 필터된 RAG를 만들어 주세요.'));
-    var a = h('a', '', '1. 데이터와 공개 필터로 가기'); a.href = '/'; p.appendChild(a);
+    p.appendChild(h('div', '', '먼저 데이터와 공개 필터에서 RAG를 만들어 주세요.'));
+    var a = h('a', '', '데이터와 공개 필터로 가기'); a.href = '/'; p.appendChild(a);
     stage.appendChild(p); return;
   }
   p.appendChild(h('span', 'oml-eyebrow', '이력서 고르기'));

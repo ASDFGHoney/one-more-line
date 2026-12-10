@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>One More Line</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/brand/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 *{box-sizing:border-box}
 body{margin:0}
 .wrap{max-width:760px;margin:0 auto;padding:var(--oml-sp-7) 20px var(--oml-sp-6)}
-.w-title{margin:0;font-size:var(--oml-fs-2xl);line-height:var(--oml-lh-tight)}
-.w-tag{margin:var(--oml-sp-2) 0 var(--oml-sp-5)}
-.skip{font-size:var(--oml-fs-xs);margin-left:var(--oml-sp-3);font-family:var(--oml-font-sans)}
+/* theme.css가 뒤에 불리므로 이 화면의 값은 한 단계 더 구체적으로 적는다 */
+.wrap .w-title{margin:0;font-size:var(--oml-fs-2xl);line-height:var(--oml-lh-tight)}
+.wrap .w-tag{margin:var(--oml-sp-2) 0 var(--oml-sp-5)}
+.skip{font-size:var(--oml-fs-xs);font-weight:400;letter-spacing:0;margin-left:var(--oml-sp-3);white-space:nowrap}
 .w-card{margin-top:var(--oml-sp-4);transition:opacity .2s}
 .w-card.dim{opacity:.4;pointer-events:none}
 .sh{display:flex;align-items:center;gap:10px;margin-bottom:var(--oml-sp-3)}
-.num{width:26px;height:26px;border-radius:50%;background:var(--oml-surface-3);color:var(--oml-text-1);border:1px solid var(--oml-line-2);font:500 var(--oml-fs-xs)/1 var(--oml-font-mono);display:flex;align-items:center;justify-content:center;flex:none}
+.num{width:26px;height:26px;border-radius:50%;background:var(--oml-surface-3);color:var(--oml-text-1);border:1px solid var(--oml-line-2);font:600 var(--oml-fs-xs)/1 var(--oml-font-sans);display:flex;align-items:center;justify-content:center;flex:none}
 .w-card.done .num{background:var(--oml-ok-dim);color:var(--oml-ok);border-color:var(--oml-ok)}
 .st{font-weight:600;font-size:var(--oml-fs-md);color:var(--oml-text-1)}
 .opt{display:block;border:1px solid var(--oml-line-1);border-radius:var(--oml-r-2);padding:12px 14px;margin-bottom:var(--oml-sp-2);cursor:pointer}
@@ -38,7 +39,7 @@ body{margin:0}
 .w-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--oml-line-1);border-radius:var(--oml-r-2);padding:12px 14px;margin-bottom:var(--oml-sp-2);background:var(--oml-surface-2);min-height:68px}
 .w-row.hi{background:var(--oml-accent-dim);border-color:var(--oml-accent)}
 .w-row .nm{font-weight:500;min-width:130px}
-.w-row .big{font-family:var(--oml-font-display);font-size:var(--oml-fs-xl);line-height:1.2;color:var(--oml-text-1)}
+.w-row .big{font-size:var(--oml-fs-lg);font-weight:600;line-height:1.3;letter-spacing:-.01em;color:var(--oml-text-1)}
 .w-row .sb{font-size:var(--oml-fs-xs);color:var(--oml-text-3)}
 .w-row .body{flex:1;min-width:200px}
 .w-row .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -162,7 +163,7 @@ async function connect() {
   }
 }
 
-const SRC = [['sessions', '코딩 에이전트 세션'], ['browser', '브라우저 기록'], ['github', 'GitHub'], ['mail', '메일']];
+const SRC = [['sessions', '코딩 에이전트 세션'], ['browser', '브라우저 기록'], ['files', '문서 파일'], ['github', 'GitHub'], ['mail', '메일']];
 
 const GRADE_TEXT = {A: '제3자 기록 · 검증 가능', B: '제3자 기록 · 검증 어려움', C: '자기 기록'};
 function gradeBadges(b) {
@@ -212,7 +213,7 @@ async function scanAll() {
     row.textContent = '';
     row.className = 'w-row';
     row.append(h('span', {class: 'sp'}), h('span', {class: 'nm'}, name), h('span', {class: 'sb'}, '찾는 중…'));
-    const prot = id === 'sessions' || id === 'browser';
+    const prot = id === 'sessions' || id === 'browser' || id === 'files';
     const role = prot ? '몰랐던 기록' : '과정을 확인해 주는 근거';
     cosmos = cz(cosmos, c => c.addSource({id, label: name, role}));
     try {
@@ -280,7 +281,7 @@ async function init() {
   const m = setup.models || {};
   $('models').textContent = '모델 역할: 답변 ' + (m.answer || '-') + ' · 근거 판정 ' + (m.judge || '-') + ' · 문장 쓰기 ' + (m.write || '-');
   if (setup.onboarded) {
-    const a = h('a', {class: 'skip', href: '/'}, '건너뛰고 화면 1로');
+    const a = h('a', {class: 'skip', href: '/'}, '건너뛰고 데이터와 공개 필터로');
     $('skipBox').append(a);
   }
   render();

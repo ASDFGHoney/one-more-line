@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One More Line · AI 활용 기록 열람</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/brand/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* 배치 규칙만 둔다. 색·글꼴은 /brand/theme.css 토큰이 정한다. */
 body{margin:0}
@@ -60,6 +60,7 @@ body{margin:0}
 .rc-drop input{max-width:100%}
 .rc-warn{font-size:var(--oml-fs-xs);color:var(--oml-warn);border:1px solid var(--oml-warn);border-radius:var(--oml-r-2);padding:8px 10px;margin:0}
 .rc-out{display:flex;flex-direction:column;gap:var(--oml-sp-2)}
+.oml-field:has(> .rc-out:empty){display:none}
 .rc-entry{max-width:420px;margin:8vh auto;padding:var(--oml-sp-6)}
 .rc-entry form{display:flex;flex-direction:column;gap:var(--oml-sp-4)}
 .rc-entry h1{margin:var(--oml-sp-2) 0}

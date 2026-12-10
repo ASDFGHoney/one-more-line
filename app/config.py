@@ -55,4 +55,5 @@ SOURCE_LABELS = {
     "github": "GitHub",
     "mail": "메일",
     "browser": "브라우저 기록",
+    "files": "문서 파일",
 }

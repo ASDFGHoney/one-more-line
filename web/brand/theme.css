@@ -1,0 +1,1523 @@
+/*
+ * One More Line · theme.css
+ * 오프닝 로딩(cosmos.js)의 색·빛·질감에서 이어지는 앱 전체 무드.
+ *
+ * 쓰는 법
+ *   <html data-surface="applicant">   지원자 앱: 맥 속 우주. 어둡고 사적인 면.
+ *   <html data-surface="recruiter">   채용 담당자 웹: 같은 별빛이 닿은 밝은 면.
+ *
+ * 글꼴은 Pretendard 하나다. 같은 폴더의 PretendardVariable.woff2를 직접 싣는다
+ * (인터넷 없이도 뜬다. 라이선스: Pretendard-LICENSE.txt, SIL OFL 1.1).
+ * 오프닝이 끝난 본문 화면은 평평하다: 면은 단색, 선은 1px, 그림자와 빛 번짐은 쓰지 않는다.
+ */
+
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url("PretendardVariable.woff2") format("woff2-variations"), url("PretendardVariable.woff2") format("woff2");
+}
+
+/* ───────────────────────── 1. 토큰 ───────────────────────── */
+
+:root,
+[data-surface] {
+  /* 글꼴 */
+  --oml-font-sans: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  /* 제목·인용·숫자용 글꼴을 따로 두지 않는다. 이름만 남겨 같은 글꼴을 가리킨다. */
+  --oml-font-display: var(--oml-font-sans);
+  --oml-font-serif: var(--oml-font-sans);
+  --oml-font-mono: var(--oml-font-sans);
+
+  /* 글자 크기 단계 */
+  --oml-fs-micro: 11px;
+  --oml-fs-xs: 12px;
+  --oml-fs-sm: 13px;
+  --oml-fs-base: 14px;
+  --oml-fs-md: 16px;
+  --oml-fs-lg: 20px;
+  --oml-fs-xl: 22px;
+  --oml-fs-2xl: 28px;
+  --oml-fs-3xl: 36px;
+  --oml-lh-tight: 1.25;
+  --oml-lh-base: 1.6;
+  --oml-lh-read: 1.6;
+
+  /* 간격 */
+  --oml-sp-1: 4px;
+  --oml-sp-2: 8px;
+  --oml-sp-3: 12px;
+  --oml-sp-4: 16px;
+  --oml-sp-5: 24px;
+  --oml-sp-6: 32px;
+  --oml-sp-7: 48px;
+  --oml-sp-8: 72px;
+
+  /* 모서리 */
+  --oml-r-1: 4px;
+  --oml-r-2: 8px;
+  --oml-r-3: 12px;
+  --oml-r-pill: 999px;
+
+  /* 움직임 */
+  --oml-ease: cubic-bezier(.2, .7, .1, 1);
+  --oml-ease-in-out: cubic-bezier(.4, 0, .2, 1);
+  --oml-t-fast: 160ms;
+  --oml-t-base: 320ms;
+  --oml-t-slow: 700ms;
+
+  /* 이력서 종이: 두 면 모두에서 같은 값. 순백보다 한 단계 낮춘 밝은 면. */
+  --oml-paper: #E4E6EA;
+  --oml-paper-edge: #D2D5DB;
+  --oml-paper-ink: #24272E;
+  --oml-paper-ink-2: #515764;
+  --oml-paper-line: rgba(36, 39, 46, .13);
+  --oml-paper-add: #36508A;               /* 더해질 문장의 글자색 (종이 위 6:1) */
+  --oml-paper-add-bg: rgba(54, 80, 138, .09);
+  --oml-paper-del: #7C828E;
+
+  /* 근거 판정 기준선 */
+  --oml-threshold: 70%;
+}
+
+/* 지원자 앱: 차분한 어두운 면. 검정보다 한 단계 올린 바탕, 흰색보다 한 단계 낮춘 글자. */
+:root,
+[data-surface="applicant"] {
+  color-scheme: dark;
+  --oml-bg-0: #17191D;                    /* 왼쪽 메뉴 */
+  --oml-bg-1: #1B1D22;                    /* 화면 바탕 */
+  --oml-bg-2: #1F2227;                    /* 한 층 올라온 구역 */
+  --oml-surface-1: #22252B;               /* 카드 */
+  --oml-surface-2: #282B32;               /* 카드 안의 카드, 입력 */
+  --oml-surface-3: #2F333B;               /* 올려놓았을 때 */
+  --oml-line-1: rgba(222, 227, 236, .09);
+  --oml-line-2: rgba(222, 227, 236, .15);
+  --oml-line-3: rgba(222, 227, 236, .28);
+  --oml-text-1: #D8DBE2;                  /* 본문 (바탕 위 12:1) */
+  --oml-text-2: #ABB1BD;                  /* 보조 (7.5:1) */
+  --oml-text-3: #8D94A2;                  /* 설명·메타 (카드 위 4.9:1) */
+  --oml-accent: #96AACF;                  /* 강조는 이 한 가지: 주 단추, 고른 것, 배지 */
+  --oml-accent-strong: #A9BADA;
+  --oml-accent-ink: #171A20;              /* 강조색 위의 글자 */
+  --oml-accent-dim: rgba(150, 170, 207, .12);
+  --oml-ok: #8DBFA9;
+  --oml-ok-dim: rgba(141, 191, 169, .11);
+  --oml-warn: #CDB282;
+  --oml-warn-dim: rgba(205, 178, 130, .11);
+  --oml-danger: #D79C93;
+  --oml-danger-dim: rgba(215, 156, 147, .11);
+  --oml-neutral: #9BA1AE;
+  --oml-neutral-dim: rgba(155, 161, 174, .12);
+  /* 평평하게: 그림자는 떠 있는 것(대화 상자, 알림)에만 옅게 한 단계. 빛 번짐은 없다. */
+  --oml-shadow-1: 0 0 0 0 transparent;
+  --oml-shadow-2: 0 6px 20px rgba(0, 0, 0, .16);
+  --oml-glow-1: 0 0 0 0 transparent;
+  --oml-glow-2: 0 0 0 0 transparent;
+  --oml-focus: 0 0 0 2px #1B1D22, 0 0 0 4px #96AACF;
+}
+
+/* 채용 담당자 웹: 같은 체계의 밝은 면. 순백과 순흑을 피한다. */
+[data-surface="recruiter"] {
+  color-scheme: light;
+  --oml-bg-0: #E8EAED;
+  --oml-bg-1: #F1F2F4;
+  --oml-bg-2: #F6F7F8;
+  --oml-surface-1: #FAFAFB;
+  --oml-surface-2: #F3F4F6;
+  --oml-surface-3: #EAECEF;
+  --oml-line-1: rgba(36, 39, 46, .10);
+  --oml-line-2: rgba(36, 39, 46, .17);
+  --oml-line-3: rgba(36, 39, 46, .34);
+  --oml-text-1: #262A32;                  /* 본문 (13:1) */
+  --oml-text-2: #4B5260;                  /* 보조 (7:1) */
+  --oml-text-3: #636A78;                  /* 설명·메타 (4.9:1) */
+  --oml-accent: #3D5892;
+  --oml-accent-strong: #314978;
+  --oml-accent-ink: #FAFAFB;
+  --oml-accent-dim: rgba(61, 88, 146, .08);
+  --oml-ok: #2F6A53;
+  --oml-ok-dim: rgba(47, 106, 83, .09);
+  --oml-warn: #775719;
+  --oml-warn-dim: rgba(119, 87, 25, .09);
+  --oml-danger: #96473B;
+  --oml-danger-dim: rgba(150, 71, 59, .08);
+  --oml-neutral: #555C6A;
+  --oml-neutral-dim: rgba(85, 92, 106, .09);
+  --oml-shadow-1: 0 0 0 0 transparent;
+  --oml-shadow-2: 0 6px 20px rgba(36, 39, 46, .08);
+  --oml-glow-1: 0 0 0 0 transparent;
+  --oml-glow-2: 0 0 0 0 transparent;
+  --oml-focus: 0 0 0 2px #F1F2F4, 0 0 0 4px #3D5892;
+}
+
+/* ───────────────────────── 2. 바탕 ───────────────────────── */
+/* 면 속성이 붙은 요소 자체에 바탕색과 글자색을 둔다. 면은 어디에든 겹쳐 붙일 수 있다. */
+
+[data-surface] {
+  background: var(--oml-bg-1);
+  color: var(--oml-text-1);
+  font-family: var(--oml-font-sans);
+  font-size: var(--oml-fs-base);
+  line-height: var(--oml-lh-base);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  scrollbar-width: thin;
+  scrollbar-color: var(--oml-line-2) transparent;
+}
+
+/* 제목과 글자 */
+.oml-display {
+  margin: 0;
+  font-family: var(--oml-font-display);
+  font-size: var(--oml-fs-3xl);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.015em;
+  color: var(--oml-text-1);
+}
+.oml-display em { font-style: normal; color: inherit; }
+.oml-h1 {
+  margin: 0;
+  font-size: var(--oml-fs-2xl);
+  font-weight: 600;
+  line-height: var(--oml-lh-tight);
+  letter-spacing: -.02em;
+}
+.oml-h2 {
+  margin: 0;
+  font-size: var(--oml-fs-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+}
+.oml-eyebrow {
+  display: block;
+  margin: 0;
+  font-size: var(--oml-fs-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--oml-text-3);
+}
+.oml-lead {
+  margin: 0;
+  max-width: 64ch;
+  font-size: var(--oml-fs-md);
+  line-height: var(--oml-lh-read);
+  color: var(--oml-text-2);
+}
+.oml-muted { color: var(--oml-text-3); }
+.oml-mono {
+  font-family: var(--oml-font-sans);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.oml-num { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
+
+/* 링크: 단추 같은 부품의 색을 덮지 않게 우선순위를 낮춘다 */
+:where([data-surface]) a {
+  color: var(--oml-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .22em;
+  text-decoration-color: var(--oml-line-3);
+  transition: text-decoration-color var(--oml-t-fast) var(--oml-ease), color var(--oml-t-fast) var(--oml-ease);
+}
+:where([data-surface]) a:hover { text-decoration-color: currentColor; }
+
+/* 고른 글자 */
+[data-surface]::selection,
+[data-surface] ::selection { background: var(--oml-accent); color: var(--oml-accent-ink); }
+
+/* 키보드 초점: 어느 면이든 같은 고리 */
+:where([data-surface]) :focus-visible { outline: none; box-shadow: var(--oml-focus); }
+:where([data-surface]) :focus:not(:focus-visible) { outline: none; }
+
+/* 스크롤 막대: 금속선처럼 가늘고 조용하게 */
+[data-surface]::-webkit-scrollbar,
+[data-surface] ::-webkit-scrollbar { width: 10px; height: 10px; }
+[data-surface]::-webkit-scrollbar-track,
+[data-surface] ::-webkit-scrollbar-track { background: transparent; }
+[data-surface]::-webkit-scrollbar-thumb,
+[data-surface] ::-webkit-scrollbar-thumb {
+  background: var(--oml-line-2);
+  border: 3px solid transparent;
+  border-radius: var(--oml-r-pill);
+  background-clip: padding-box;
+}
+[data-surface]::-webkit-scrollbar-thumb:hover,
+[data-surface] ::-webkit-scrollbar-thumb:hover { background-color: var(--oml-line-3); }
+
+/* ───────────────────────── 3. 단추와 입력 ───────────────────────── */
+
+.oml-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--oml-sp-2);
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 var(--oml-sp-4);
+  margin: 0;
+  font: 500 var(--oml-fs-sm)/1 var(--oml-font-sans);
+  letter-spacing: 0;
+  color: var(--oml-text-1);
+  background: var(--oml-surface-2);
+  border: 1px solid var(--oml-line-2);
+  border-radius: var(--oml-r-2);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  transition:
+    background-color var(--oml-t-fast) var(--oml-ease),
+    border-color var(--oml-t-fast) var(--oml-ease),
+    color var(--oml-t-fast) var(--oml-ease),
+    box-shadow var(--oml-t-fast) var(--oml-ease),
+    transform var(--oml-t-fast) var(--oml-ease);
+}
+.oml-btn:hover { background: var(--oml-surface-3); border-color: var(--oml-line-3); }
+.oml-btn:active { transform: translateY(.5px); }
+
+/* 주 단추: 어두운 면에서는 옅은 별빛, 밝은 면에서는 깊은 파랑 */
+.oml-btn--primary {
+  color: var(--oml-accent-ink);
+  background: var(--oml-accent);
+  border-color: transparent;
+}
+.oml-btn--primary:hover {
+  background: var(--oml-accent-strong);
+  border-color: transparent;
+}
+
+/* 테두리만 있는 단추 (오프닝 무대의 단추도 이것) */
+.oml-btn--ghost {
+  color: var(--oml-text-1);
+  background: transparent;
+  border-color: var(--oml-line-2);
+}
+.oml-btn--ghost:hover { background: var(--oml-accent-dim); border-color: var(--oml-line-3); }
+
+/* 글자만 있는 단추 */
+.oml-btn--quiet {
+  color: var(--oml-text-2);
+  background: transparent;
+  border-color: transparent;
+}
+.oml-btn--quiet:hover { color: var(--oml-text-1); background: var(--oml-surface-2); border-color: transparent; }
+
+.oml-btn--sm { height: 28px; padding: 0 10px; font-size: var(--oml-fs-xs); border-radius: 6px; }
+.oml-btn--lg { height: 44px; padding: 0 22px; font-size: var(--oml-fs-base); }
+
+.oml-btn:disabled,
+.oml-btn[aria-disabled="true"] {
+  opacity: .4;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none;
+}
+
+/* 입력 */
+.oml-input,
+.oml-textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 9px 12px;
+  font: 400 var(--oml-fs-base)/var(--oml-lh-base) var(--oml-font-sans);
+  color: var(--oml-text-1);
+  background: var(--oml-surface-2);
+  border: 1px solid var(--oml-line-2);
+  border-radius: var(--oml-r-2);
+  transition: border-color var(--oml-t-fast) var(--oml-ease), box-shadow var(--oml-t-fast) var(--oml-ease);
+}
+.oml-input { height: 40px; }
+.oml-textarea { min-height: 96px; resize: vertical; line-height: var(--oml-lh-read); }
+.oml-input::placeholder,
+.oml-textarea::placeholder { color: var(--oml-text-3); opacity: 1; }
+.oml-input:hover,
+.oml-textarea:hover { border-color: var(--oml-line-3); }
+.oml-input:focus,
+.oml-textarea:focus {
+  outline: none;
+  border-color: var(--oml-accent);
+  box-shadow: 0 0 0 3px var(--oml-accent-dim);
+}
+.oml-input:disabled,
+.oml-textarea:disabled { opacity: .5; cursor: not-allowed; }
+
+/* 이름표 + 입력 + 도움말 */
+.oml-field { display: grid; gap: 6px; min-width: 0; }
+.oml-field__label { font-size: var(--oml-fs-xs); font-weight: 500; color: var(--oml-text-2); letter-spacing: 0; }
+.oml-field__hint { margin: 0; font-size: var(--oml-fs-xs); line-height: 1.5; color: var(--oml-text-3); }
+
+/* 입력 한 줄 + 단추 (질문하기 같은 곳) */
+.oml-ask { display: flex; gap: var(--oml-sp-2); align-items: stretch; }
+.oml-ask > .oml-input { flex: 1 1 auto; min-width: 0; height: 44px; }
+
+/* ───────────────────────── 4. 판과 금속선 ───────────────────────── */
+
+.oml-card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--oml-sp-5);
+  color: var(--oml-text-1);
+  background: var(--oml-surface-1);
+  border: 1px solid var(--oml-line-1);
+  border-radius: var(--oml-r-3);
+}
+.oml-card--raised {
+  background: var(--oml-surface-1);
+  border-color: var(--oml-line-2);
+}
+
+/* 가로 구분선: 1px 단색 */
+.oml-horizon {
+  display: block;
+  box-sizing: content-box;
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--oml-line-1);
+}
+.oml-horizon--lit { background: var(--oml-line-2); }
+
+/* 채용 담당자 화면 맨 위의 어두운 우주 띠. 띠 요소에 data-surface="applicant"를 함께 붙인다. */
+.oml-topband {
+  position: relative;
+  background: var(--oml-bg-1);
+  color: var(--oml-text-1);
+}
+.oml-topband__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--oml-sp-4);
+  box-sizing: border-box;
+  height: 52px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 var(--oml-sp-6);
+}
+.oml-topband__meta { font-size: var(--oml-fs-xs); color: var(--oml-text-3); }
+.oml-topband > .oml-horizon { position: absolute; left: 0; right: 0; bottom: 0; }
+
+/* 워드마크: 네 갈래 별 + 이름 */
+.oml-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--oml-font-sans);
+  font-size: var(--oml-fs-md);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.01em;
+  color: var(--oml-text-1);
+  text-decoration: none;
+}
+.oml-star {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: var(--oml-accent);
+}
+
+/* 둘 중 하나 고르기 */
+.oml-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--oml-surface-2);
+  border: 1px solid var(--oml-line-1);
+  border-radius: var(--oml-r-2);
+}
+.oml-seg > button {
+  appearance: none;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  font: 500 var(--oml-fs-xs)/1 var(--oml-font-sans);
+  letter-spacing: 0;
+  color: var(--oml-text-3);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color var(--oml-t-fast) var(--oml-ease), background-color var(--oml-t-fast) var(--oml-ease);
+}
+.oml-seg > button:hover { color: var(--oml-text-1); }
+.oml-seg > button[aria-pressed="true"] {
+  color: var(--oml-text-1);
+  background: var(--oml-surface-3);
+  box-shadow: inset 0 0 0 1px var(--oml-line-2);
+}
+
+/* ───────────────────────── 5. 믿음 등급과 평가 축 ───────────────────────── */
+/* 등급은 글자(A·B·C)와 모양(꽉 찬·반쯤 찬·빈 동그라미, 실선·점선)으로 구분한다. 색만으로 구분하지 않는다. */
+
+.oml-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 9px 0 7px;
+  font-size: var(--oml-fs-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+  border: 1px solid transparent;
+  border-radius: var(--oml-r-pill);
+}
+.oml-badge::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.oml-badge__letter { font-weight: 600; font-size: 1em; }
+.oml-badge__text { font-weight: 400; }
+
+/* A 제3자 기록 · 검증 가능: 꽉 찬 칩, 꽉 찬 동그라미 */
+.oml-badge[data-grade="A"] {
+  color: var(--oml-accent-ink);
+  background: var(--oml-accent);
+  border-color: var(--oml-accent);
+}
+.oml-badge[data-grade="A"]::before { background: currentColor; }
+
+/* B 제3자 기록 · 검증 어려움: 실선 테두리, 반쯤 찬 동그라미 */
+.oml-badge[data-grade="B"] {
+  color: var(--oml-text-1);
+  background: transparent;
+  border-color: var(--oml-text-2);
+}
+.oml-badge[data-grade="B"]::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+
+/* C 자기 기록: 점선 테두리, 빈 동그라미 */
+.oml-badge[data-grade="C"] {
+  color: var(--oml-text-2);
+  background: transparent;
+  border: 1px dashed var(--oml-text-3);
+}
+.oml-badge[data-grade="C"]::before { background: transparent; }
+
+/* 글자와 모양만 남긴 작은 등급표. title과 aria-label에 뜻을 적는다. */
+.oml-badge--sm { height: 18px; gap: 4px; padding: 0 6px 0 5px; font-size: var(--oml-fs-micro); }
+.oml-badge--sm::before { width: 8px; height: 8px; }
+.oml-badge--sm .oml-badge__text { display: none; }
+
+/* 평가 축: 이름과 작은 표식(삼각·체크·돌아가는 호·마름모)으로 구분 */
+.oml-axis {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 8px;
+  font-size: var(--oml-fs-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--oml-text-2);
+  background: var(--oml-surface-2);
+  border: 1px solid var(--oml-line-1);
+  border-radius: var(--oml-r-1);
+}
+.oml-axis::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  display: block;
+  width: 8px;
+  height: 8px;
+  color: var(--oml-accent);
+}
+/* 지시하기: 앞을 가리키는 삼각형 */
+.oml-axis[data-axis="direct"]::before {
+  background: currentColor;
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+/* 검증하기: 체크 */
+.oml-axis[data-axis="verify"]::before {
+  width: 5px;
+  height: 9px;
+  margin: -2px 1px 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(40deg);
+}
+/* 바로잡기: 한쪽이 열린 고리 (되돌려 고침) */
+.oml-axis[data-axis="correct"]::before {
+  border: 1.5px solid currentColor;
+  border-left-color: transparent;
+  border-radius: 50%;
+  transform: rotate(-30deg);
+}
+/* 이해하고 배우기: 빈 마름모 */
+.oml-axis[data-axis="learn"]::before {
+  width: 7px;
+  height: 7px;
+  margin: 0 1px;
+  border: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+
+/* ───────────────────────── 6. 가림, 근거 판정 ───────────────────────── */
+
+/* 가린 내용: 빗금 막대 + 작은 '가림' 표시. 요소에 role="img" aria-label="가려진 내용"을 붙인다. */
+.oml-redacted {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: var(--w, 6em);
+  max-width: 100%;
+  height: 1.2em;
+  padding: 0 3px;
+  margin: 0 .1em;
+  vertical-align: -.22em;
+  background:
+    repeating-linear-gradient(135deg, var(--oml-line-2) 0 1.5px, transparent 1.5px 5px),
+    var(--oml-surface-3);
+  border: 1px solid var(--oml-line-1);
+  border-radius: 2px;
+}
+.oml-redacted__label {
+  padding: 1px 3px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--oml-text-2);
+  background: var(--oml-surface-3);
+  border-radius: 2px;
+}
+
+/* 근거 판정 막대: 기준선 0.70, 숫자, 글자 상태를 함께 보여 준다 */
+.oml-judge {
+  --v: 0;
+  display: grid;
+  grid-template-columns: auto minmax(64px, 1fr) auto auto;
+  align-items: center;
+  gap: var(--oml-sp-3);
+  min-width: 0;
+  font-size: var(--oml-fs-xs);
+  color: var(--oml-text-2);
+}
+.oml-judge__label { color: var(--oml-text-3); white-space: nowrap; }
+.oml-judge__track {
+  position: relative;
+  height: 4px;
+  margin: 14px 0;
+  background: var(--oml-line-1);
+  border-radius: var(--oml-r-pill);
+}
+.oml-judge__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--v) * 100%);
+  border-radius: inherit;
+  transform-origin: left center;
+  animation: oml-fill var(--oml-t-slow) var(--oml-ease) both;
+}
+.oml-judge__tick {
+  position: absolute;
+  left: var(--oml-threshold);
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--oml-text-2);
+}
+.oml-judge__tick > span {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--oml-text-3);
+}
+.oml-judge__value {
+  font-size: var(--oml-fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--oml-text-1);
+}
+.oml-judge__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.oml-judge__state::before {
+  content: "";
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+/* 충분: 꽉 찬 막대, 꽉 찬 점 */
+.oml-judge[data-state="pass"] .oml-judge__fill { background: var(--oml-accent); }
+.oml-judge[data-state="pass"] .oml-judge__state { color: var(--oml-accent); }
+.oml-judge[data-state="pass"] .oml-judge__state::before { background: currentColor; }
+/* 부족: 빗금 막대, 빈 점 */
+.oml-judge[data-state="fail"] .oml-judge__fill {
+  background: repeating-linear-gradient(135deg, var(--oml-text-3) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 1px var(--oml-text-3);
+}
+.oml-judge[data-state="fail"] .oml-judge__state { color: var(--oml-warn); }
+/* 좁은 자리용: 이름표를 숨긴다 */
+.oml-judge--compact { gap: var(--oml-sp-2); grid-template-columns: minmax(48px, 1fr) auto auto; }
+.oml-judge--compact .oml-judge__label { display: none; }
+
+/* ───────────────────────── 7. 표, 대화, 근거 장면 ───────────────────────── */
+
+.oml-table { border-top: 1px solid var(--oml-line-1); }
+.oml-row {
+  display: grid;
+  /* 줄마다 따로 그리는 격자라 앞 두 칸은 폭을 고정해 세로로 줄을 맞춘다 */
+  grid-template-columns: minmax(140px, 210px) minmax(150px, 210px) minmax(0, 1fr) auto;
+  grid-template-areas: "source big sub badge";
+  align-items: center;
+  gap: var(--oml-sp-2) var(--oml-sp-5);
+  padding: var(--oml-sp-4) var(--oml-sp-2);
+  border-bottom: 1px solid var(--oml-line-1);
+}
+.oml-row__source { grid-area: source; min-width: 0; }
+.oml-row__name { display: block; font-size: var(--oml-fs-base); font-weight: 500; color: var(--oml-text-1); }
+.oml-row__role { display: block; margin-top: 2px; font-size: var(--oml-fs-xs); color: var(--oml-text-3); }
+.oml-row__big {
+  grid-area: big;
+  font-size: var(--oml-fs-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  color: var(--oml-text-1);
+  font-variant-numeric: tabular-nums;
+}
+.oml-row__sub { grid-area: sub; min-width: 0; font-size: var(--oml-fs-xs); color: var(--oml-text-3); font-variant-numeric: tabular-nums; }
+.oml-row > .oml-badge { grid-area: badge; justify-self: end; }
+@media (max-width: 900px) {
+  .oml-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "source badge" "big big" "sub sub";
+  }
+}
+
+/* 대화 말풍선 */
+.oml-chat { display: flex; flex-direction: column; gap: var(--oml-sp-3); margin: 0; padding: 0; list-style: none; }
+.oml-bubble {
+  box-sizing: border-box;
+  max-width: min(64ch, 84%);
+  padding: 10px 14px;
+  font-size: var(--oml-fs-base);
+  line-height: var(--oml-lh-base);
+  color: var(--oml-text-1);
+  border-radius: var(--oml-r-3);
+}
+.oml-bubble__who {
+  display: block;
+  margin-bottom: 3px;
+  font-size: var(--oml-fs-xs);
+  color: var(--oml-text-3);
+}
+.oml-bubble[data-from="me"] {
+  align-self: flex-end;
+  background: var(--oml-surface-3);
+  border: 1px solid var(--oml-line-2);
+  border-bottom-right-radius: var(--oml-r-1);
+}
+.oml-bubble[data-from="agent"] {
+  align-self: flex-start;
+  background: transparent;
+  border: 1px solid var(--oml-line-1);
+  border-bottom-left-radius: var(--oml-r-1);
+}
+
+/* 근거 장면 카드: 출처 · 날짜 · 대화 번호 · 등급 / 인용한 말 / 판정 / 평가 축 */
+.oml-scene {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--oml-sp-4) var(--oml-sp-5);
+  background: var(--oml-surface-1);
+  border: 1px solid var(--oml-line-1);
+  border-radius: var(--oml-r-3);
+}
+.oml-scene__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--oml-sp-2);
+  font-size: var(--oml-fs-xs);
+  color: var(--oml-text-3);
+}
+.oml-scene__source { font-weight: 500; color: var(--oml-text-1); }
+.oml-scene__meta { font-size: var(--oml-fs-xs); font-variant-numeric: tabular-nums; color: var(--oml-text-3); }
+.oml-scene__head > .oml-badge { margin-left: auto; }
+.oml-scene__turns { margin: var(--oml-sp-3) 0; padding: 0; list-style: none; display: grid; gap: var(--oml-sp-2); }
+.oml-turn {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  gap: var(--oml-sp-3);
+  padding-left: var(--oml-sp-3);
+  border-left: 1px solid var(--oml-line-2);
+}
+.oml-turn[data-from="me"] { border-left-color: var(--oml-line-3); }
+.oml-turn__who { padding-top: 1px; font-size: var(--oml-fs-xs); color: var(--oml-text-3); }
+.oml-turn__text { margin: 0; font-size: var(--oml-fs-sm); line-height: var(--oml-lh-base); color: var(--oml-text-2); }
+.oml-turn[data-from="me"] .oml-turn__text { color: var(--oml-text-1); }
+.oml-scene__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--oml-sp-2) var(--oml-sp-4);
+  padding-top: var(--oml-sp-2);
+  border-top: 1px solid var(--oml-line-1);
+}
+.oml-scene__foot > .oml-judge { flex: 1 1 300px; }
+.oml-scene__axes { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ───────────────────────── 8. 이력서 종이와 제안 (핵심 장면 1) ───────────────────────── */
+/*
+ * .oml-review          바깥 틀. 넓으면 오른쪽에 제안 카드 자리를 둔다(컨테이너 질의).
+ * .oml-sheet           밝은 종이. data-view="diff" | "final"
+ * .oml-line            이력서 한 줄. 제안이 붙으면 data-kind="detail|insert", data-state="proposed|accepted|skipped"
+ * .oml-add (ins)       더해질 문장
+ * .oml-motes           줄 왼쪽에 내려앉는 먼지 세 알
+ * .oml-suggest-card    줄에 가는 선으로 이어진 어두운 제안 카드
+ * JS가 붙이는 순간 상태: .is-landing(받기, 약 900ms) / .is-skipping(넘기기, 약 360ms)
+ */
+
+.oml-review {
+  --_rail: 320px;
+  --_gap: 28px;
+  container: oml-review / inline-size;
+}
+.oml-review__inner { box-sizing: border-box; max-width: 720px; margin: 0 auto; }
+.oml-review__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--oml-sp-3);
+  margin-bottom: var(--oml-sp-4);
+}
+
+.oml-sheet {
+  --_pad: 64px;
+  position: relative;
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 56px var(--_pad) 64px;
+  font-family: var(--oml-font-sans);
+  font-size: 15px;
+  line-height: var(--oml-lh-read);
+  color: var(--oml-paper-ink);
+  background: var(--oml-paper);
+  border: 1px solid var(--oml-paper-edge);
+  border-radius: var(--oml-r-1);
+}
+.oml-sheet ::selection { background: var(--oml-paper-add); color: var(--oml-paper); }
+.oml-sheet__head { padding-bottom: var(--oml-sp-5); border-bottom: 1px solid var(--oml-paper-line); }
+.oml-sheet__name {
+  margin: 0;
+  font-size: var(--oml-fs-xl);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.01em;
+  color: var(--oml-paper-ink);
+}
+.oml-sheet__meta { margin: 6px 0 0; font-size: var(--oml-fs-sm); color: var(--oml-paper-ink-2); }
+.oml-sheet__section { margin-top: var(--oml-sp-6); }
+.oml-sheet__title {
+  margin: 0 0 var(--oml-sp-3);
+  font-size: var(--oml-fs-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--oml-paper-ink-2);
+}
+.oml-sheet__item + .oml-sheet__item { margin-top: var(--oml-sp-5); }
+.oml-sheet__item-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px var(--oml-sp-4);
+  margin: 0 0 2px;
+}
+.oml-sheet__item-title { margin: 0; font-size: var(--oml-fs-md); font-weight: 600; line-height: 1.5; color: var(--oml-paper-ink); }
+.oml-sheet__item-when { font-size: var(--oml-fs-xs); color: var(--oml-paper-ink-2); font-variant-numeric: tabular-nums; }
+.oml-sheet__list { margin: 0; padding: 0; list-style: none; }
+.oml-sheet .oml-redacted {
+  background: repeating-linear-gradient(135deg, var(--oml-paper-line) 0 1.5px, transparent 1.5px 5px), var(--oml-paper-edge);
+  border-color: var(--oml-paper-line);
+}
+.oml-sheet .oml-redacted__label { color: var(--oml-paper-ink-2); background: var(--oml-paper-edge); }
+
+/* 한 줄 */
+.oml-line {
+  position: relative;
+  padding: 2px 0 2px 18px;
+}
+.oml-line::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: calc(2px + .89em);
+  width: 6px;
+  height: 1px;
+  background: var(--oml-paper-ink-2);
+}
+.oml-line__text { display: block; }
+
+/* 더해질 문장 */
+.oml-add {
+  color: var(--oml-paper-add);
+  text-decoration: none;
+  background-color: var(--oml-paper-add-bg);
+  border-radius: 2px;
+  transition:
+    color var(--oml-t-slow) var(--oml-ease) 120ms,
+    background-color var(--oml-t-slow) var(--oml-ease) 120ms,
+    text-decoration-color var(--oml-t-slow) var(--oml-ease),
+    opacity var(--oml-t-base) var(--oml-ease);
+}
+.oml-line[data-state="proposed"] .oml-add { animation: oml-fade-in 600ms var(--oml-ease) 260ms both; }
+
+/* 새 줄 제안: 글줄 왼쪽의 가는 세로선 (아래에 붙는 카드까지 늘어나지 않게 글줄에 단다) */
+.oml-line[data-kind="insert"] > .oml-line__text { position: relative; }
+.oml-line[data-kind="insert"] > .oml-line__text::after {
+  content: "";
+  position: absolute;
+  left: -30px;
+  top: 5px;
+  bottom: 5px;
+  width: 1px;
+  background: var(--oml-paper-add);
+  transition: opacity var(--oml-t-slow) var(--oml-ease);
+}
+.oml-line[data-kind="insert"][data-state="accepted"] > .oml-line__text::after { opacity: .28; }
+
+/* 먼지 세 알: 줄 왼쪽 표식 자리에 내려앉는다 */
+.oml-motes {
+  position: absolute;
+  left: -30px;
+  top: calc(2px + .89em - 5px);
+  width: 12px;
+  height: 10px;
+  pointer-events: none;
+}
+.oml-motes > i {
+  position: absolute;
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--oml-paper-add);
+  opacity: .9;
+  animation: oml-mote-in 1100ms var(--oml-ease) both;
+}
+.oml-motes > i:nth-child(1) { left: 0; top: 4px; --dx: -16px; --dy: -22px; animation-delay: 80ms; }
+.oml-motes > i:nth-child(2) { left: 5px; top: 0; width: 2px; height: 2px; --dx: 10px; --dy: -26px; animation-delay: 220ms; }
+.oml-motes > i:nth-child(3) { left: 8px; top: 6px; width: 2px; height: 2px; --dx: -4px; --dy: -30px; animation-delay: 360ms; }
+
+/* 제안 카드: 어두운 우주 카드. 좁으면 줄 바로 아래, 넓으면 오른쪽 여백에 떠 있다. */
+.oml-suggest-card {
+  --_fold: translateY(-10px) scaleY(.5);
+  position: relative;
+  box-sizing: border-box;
+  max-width: 440px;
+  margin: 12px 0 8px;
+  padding: 14px 16px 14px;
+  font-family: var(--oml-font-sans);
+  font-size: var(--oml-fs-sm);
+  line-height: var(--oml-lh-base);
+  color: var(--oml-text-1);
+  background: var(--oml-surface-1);
+  border: 1px solid var(--oml-line-2);
+  border-radius: var(--oml-r-3);
+  transform-origin: left top;
+  animation: oml-card-in 520ms var(--oml-ease) 420ms both;
+}
+.oml-suggest-card ::selection { background: var(--oml-accent); color: var(--oml-accent-ink); }
+/* 줄과 카드를 잇는 가는 선 */
+.oml-suggest-card::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: -13px;
+  width: 1px;
+  height: 12px;
+  background: var(--oml-paper-add);
+}
+.oml-suggest-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--oml-sp-2); }
+.oml-suggest-card__text {
+  margin: 8px 0 10px;
+  font-size: var(--oml-fs-sm);
+  line-height: 1.6;
+  color: var(--oml-text-1);
+  border-radius: var(--oml-r-1);
+}
+.oml-suggest-card__text[contenteditable="true"] {
+  padding: 6px 8px;
+  margin-inline: -8px;
+  background: var(--oml-surface-2);
+  outline: 1px dashed var(--oml-line-3);
+  outline-offset: 0;
+}
+.oml-suggest-card__ev {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--oml-sp-2);
+  padding: 7px 10px;
+  font-size: var(--oml-fs-xs);
+  color: var(--oml-text-2);
+  background: var(--oml-bg-2);
+  border: 1px solid var(--oml-line-1);
+  border-radius: var(--oml-r-2);
+}
+.oml-suggest-card__ev .oml-mono { color: var(--oml-text-3); }
+.oml-suggest-card .oml-judge { margin-top: 2px; }
+.oml-suggest-card__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+
+/* 넓은 틀: 카드를 오른쪽 여백으로 빼고 가로 선으로 줄 끝에 잇는다 */
+@container oml-review (min-width: 1080px) {
+  .oml-review__inner {
+    max-width: calc(720px + var(--_gap) + var(--_rail));
+    padding-right: calc(var(--_gap) + var(--_rail));
+  }
+  .oml-suggest-card {
+    --_fold: translateX(-28px) scale(.96, .5);
+    position: absolute;
+    z-index: 2;
+    top: -10px;
+    left: calc(100% + var(--_pad) + var(--_gap));
+    width: var(--_rail);
+    max-width: none;
+    margin: 0;
+  }
+  .oml-suggest-card::before {
+    left: auto;
+    right: 100%;
+    top: 24px;
+    width: calc(var(--_pad) + var(--_gap));
+    height: 1px;
+    background: var(--oml-line-3);
+  }
+  .oml-suggest-card::after {
+    content: "";
+    position: absolute;
+    top: 22px;
+    left: calc(-1 * (var(--_pad) + var(--_gap)) - 2px);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--oml-paper-add);
+  }
+}
+
+/* 상태: 제안일 때만 카드와 먼지가 보인다 */
+.oml-line:not([data-state="proposed"]) .oml-suggest-card,
+.oml-line:not([data-state="proposed"]) .oml-motes { display: none; }
+
+/* 받은 줄: 보통 잉크로 돌아오고, 변화 보기에서는 옅은 밑줄만 남는다 */
+.oml-line[data-state="accepted"] .oml-add,
+.oml-line.is-landing .oml-add {
+  color: var(--oml-paper-ink);
+  background-color: transparent;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--oml-paper-add) 38%, transparent);
+}
+
+/* 넘긴 줄: 더해질 문장을 감춘다. 새 줄 제안은 줄째 감춘다. */
+.oml-line[data-state="skipped"] .oml-add { display: none; }
+.oml-line[data-kind="insert"][data-state="skipped"] { display: none; }
+
+/* 받기 순간 (.is-landing, 약 900ms) */
+.oml-line.is-landing .oml-motes > i { animation: oml-mote-land 760ms var(--oml-ease-in-out) both; }
+.oml-line.is-landing .oml-motes > i:nth-child(2) { animation-delay: 60ms; }
+.oml-line.is-landing .oml-motes > i:nth-child(3) { animation-delay: 120ms; }
+.oml-line.is-landing .oml-add { animation: oml-settle 820ms var(--oml-ease-in-out) 140ms both; }
+.oml-line.is-landing .oml-suggest-card { pointer-events: none; animation: oml-fold 560ms var(--oml-ease-in-out) both; }
+
+/* 넘기기 순간 (.is-skipping, 약 360ms) */
+.oml-line.is-skipping .oml-add { opacity: 0; animation: none; }
+.oml-line.is-skipping .oml-motes > i { animation: oml-mote-scatter 340ms var(--oml-ease) both; }
+.oml-line.is-skipping .oml-suggest-card { pointer-events: none; animation: oml-fade-out 300ms var(--oml-ease) both; }
+.oml-line[data-kind="insert"].is-skipping { opacity: 0; transition: opacity 300ms var(--oml-ease); }
+
+/* 최종 본문만: 표시를 모두 지우고 받은 문장만 남긴다 */
+.oml-sheet[data-view="final"] .oml-suggest-card,
+.oml-sheet[data-view="final"] .oml-motes { display: none; }
+.oml-sheet[data-view="final"] .oml-line:not([data-state="accepted"]) .oml-add { display: none; }
+.oml-sheet[data-view="final"] .oml-line[data-kind="insert"]:not([data-state="accepted"]) { display: none; }
+.oml-sheet[data-view="final"] .oml-line[data-kind="insert"] > .oml-line__text::after { display: none; }
+.oml-sheet[data-view="final"] .oml-add {
+  color: inherit;
+  background: none;
+  text-decoration: none;
+  animation: none;
+}
+
+/* ───────────────────────── 9. 답과 출처 (핵심 장면 2) ───────────────────────── */
+
+.oml-qa { display: grid; gap: var(--oml-sp-4); max-width: 760px; }
+.oml-question {
+  margin: 0;
+  padding-left: var(--oml-sp-4);
+  font-size: var(--oml-fs-md);
+  font-weight: 500;
+  line-height: var(--oml-lh-base);
+  color: var(--oml-text-1);
+  border-left: 1px solid var(--oml-line-3);
+}
+.oml-answer {
+  font-size: var(--oml-fs-md);
+  line-height: var(--oml-lh-read);
+  color: var(--oml-text-1);
+}
+.oml-answer p { margin: 0 0 var(--oml-sp-3); }
+.oml-answer p:last-child { margin-bottom: 0; }
+
+.oml-sources { border-top: 1px solid var(--oml-line-1); }
+.oml-sources > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--oml-sp-3);
+  padding: var(--oml-sp-3) 2px;
+  font-size: var(--oml-fs-sm);
+  font-weight: 500;
+  color: var(--oml-text-2);
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--oml-r-1);
+  transition: color var(--oml-t-fast) var(--oml-ease);
+}
+.oml-sources > summary::-webkit-details-marker { display: none; }
+.oml-sources > summary:hover { color: var(--oml-text-1); }
+.oml-sources__count { font-variant-numeric: tabular-nums; }
+.oml-sources__grades { display: inline-flex; gap: 4px; }
+.oml-sources__when-open { display: none; }
+.oml-sources[open] .oml-sources__when-open { display: inline; }
+.oml-sources[open] .oml-sources__when-closed { display: none; }
+.oml-sources[open] .oml-sources__grades { display: none; }
+/* 펼침 표시: 아래를 가리키는 가는 꺾쇠 */
+.oml-sources__chev {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 auto;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--oml-t-base) var(--oml-ease);
+}
+.oml-sources[open] .oml-sources__chev { transform: translateY(3px) rotate(-135deg); }
+/* 펼칠 때 왼쪽에서 오른쪽으로 그어지는 한 줄 */
+.oml-sources__rule {
+  height: 1px;
+  margin-bottom: var(--oml-sp-4);
+  background: var(--oml-line-2);
+  transform-origin: left center;
+}
+.oml-sources[open] .oml-sources__rule { animation: oml-draw 560ms var(--oml-ease) both; }
+.oml-sources__list { display: grid; gap: var(--oml-sp-3); }
+.oml-sources[open] .oml-sources__list > * { animation: oml-rise 420ms var(--oml-ease) both; animation-delay: calc(260ms + var(--i, 0) * 70ms); }
+.oml-sources__list > :nth-child(2) { --i: 1; }
+.oml-sources__list > :nth-child(3) { --i: 2; }
+.oml-sources__list > :nth-child(4) { --i: 3; }
+.oml-sources__list > :nth-child(5) { --i: 4; }
+.oml-sources__list > :nth-child(n+6) { --i: 5; }
+
+/* ───────────────────────── 10. 움직임 ───────────────────────── */
+
+@keyframes oml-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes oml-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes oml-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes oml-draw { from { transform: scaleX(0); opacity: .4; } to { transform: scaleX(1); opacity: 1; } }
+@keyframes oml-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes oml-card-in { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
+@keyframes oml-fold {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: var(--_fold); }
+}
+/* 먼지가 짧은 곡선을 그리며 내려앉는다: x가 먼저 줄고 y가 늦게 줄어 휘어진다 */
+@keyframes oml-mote-in {
+  0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.5); }
+  35% { opacity: 1; }
+  60% { transform: translate(calc(var(--dx) * .3), calc(var(--dy) * .75)) scale(1); }
+  100% { opacity: .9; transform: translate(0, 0) scale(1); }
+}
+/* 받기: 먼지가 위로 살짝 휘었다가 글자 속으로 스며든다 */
+@keyframes oml-mote-land {
+  0% { opacity: .9; transform: translate(0, 0); }
+  45% { opacity: 1; transform: translate(14px, -8px); }
+  100% { opacity: 0; transform: translate(40px, 1px) scale(.4); }
+}
+@keyframes oml-mote-scatter {
+  to { opacity: 0; transform: translate(-6px, -10px) scale(.6); }
+}
+/* 받은 구절의 바탕색이 한 번 짙어졌다가 종이색으로 가라앉는다 */
+@keyframes oml-settle {
+  0% { background-color: var(--oml-paper-add-bg); }
+  35% { background-color: color-mix(in srgb, var(--oml-paper-add) 20%, transparent); }
+  100% { background-color: transparent; }
+}
+
+/* 움직임 줄이기: 자리를 옮기는 움직임은 모두 없애고, 필요한 곳만 투명도로 바꾼다 */
+@media (prefers-reduced-motion: reduce) {
+  .oml-judge__fill,
+  .oml-motes > i,
+  .oml-line.is-landing .oml-motes > i,
+  .oml-line.is-skipping .oml-motes > i,
+  .oml-line.is-landing .oml-add,
+  .oml-line[data-state="proposed"] .oml-add,
+  .oml-sources[open] .oml-sources__rule { animation: none; }
+  .oml-line.is-landing .oml-motes,
+  .oml-line.is-skipping .oml-motes { opacity: 0; }
+  .oml-suggest-card { animation: oml-fade-in 160ms linear both; }
+  .oml-line.is-landing .oml-suggest-card,
+  .oml-line.is-skipping .oml-suggest-card { animation: oml-fade-out 160ms linear both; }
+  .oml-sources[open] .oml-sources__list > * { animation: oml-fade-in 160ms linear both; animation-delay: 0ms; }
+  .oml-add,
+  .oml-btn,
+  .oml-seg > button,
+  .oml-sources__chev,
+  .oml-line[data-kind="insert"] > .oml-line__text::after { transition-duration: 1ms; transition-delay: 0ms; }
+}
+
+
+/* ───────────────────────── 3. 기존 화면에 입히기 (compat) ───────────────────────── */
+/*
+ * 기존 네 화면(applicant_welcome·main·resume, recruiter)의 클래스와 인라인 색을
+ * 손대지 않고 새 무드로 덮는다. 모두 [data-surface] 아래에 두어 문서 안 <style>의
+ * 한 단계 규칙보다 이긴다. 인라인 style 속성의 색은 속성 선택자 + !important로만
+ * 덮을 수 있어서, 아래 "인라인 색 바꾸기"에서만 !important를 쓴다
+ * (선택자에 적힌 #hex는 찾을 대상일 뿐이고, 값은 전부 --oml-* 토큰이다).
+ */
+
+/* ── 공통: 보조 변수 ── */
+[data-surface], [data-surface] .doc {
+  --compat-accent-line: color-mix(in srgb, var(--oml-accent) 45%, transparent);
+}
+[data-surface] {
+  /* 종이(이력서) 위에서 쓸 상태색: 밝은 종이에서도 4.5:1을 넘게 잉크 쪽으로 눌러 둔다 */
+  --compat-ok-paper: color-mix(in srgb, var(--oml-ok) 40%, var(--oml-paper-ink));
+  --compat-warn-paper: color-mix(in srgb, var(--oml-warn) 40%, var(--oml-paper-ink));
+  --compat-danger-paper: color-mix(in srgb, var(--oml-danger) 45%, var(--oml-paper-ink));
+}
+
+/* ── 공통: 바탕·글자 ── */
+[data-surface] body {
+  font-family: var(--oml-font-sans);
+  color: var(--oml-text-1);
+  background-color: var(--oml-bg-1);
+  min-height: 100vh;
+}
+/* oml-* 부품에는 손대지 않는다 */
+[data-surface] a:not([class*="oml-"]) { color: var(--oml-accent); text-underline-offset: 3px; }
+[data-surface] a:not([class*="oml-"]):hover { color: var(--oml-accent-strong); }
+[data-surface] h1:not([class*="oml-"]), [data-surface] h2:not([class*="oml-"]) { font-family: var(--oml-font-sans); font-weight: 600; letter-spacing: -.01em; }
+[data-surface] input[type=checkbox], [data-surface] input[type=radio], [data-surface] progress { accent-color: var(--oml-accent); }
+[data-surface] ::placeholder { color: var(--oml-text-3); opacity: 1; }
+[data-surface] ::selection { background: var(--oml-accent-dim); color: var(--oml-text-1); }
+
+/* ── 공통: 카드 ── */
+[data-surface] .card {
+  background: var(--oml-surface-1); border: 1px solid var(--oml-line-1);
+  border-radius: var(--oml-r-3); box-shadow: var(--oml-shadow-1); color: var(--oml-text-1);
+}
+
+/* ── 공통: 버튼 (기본 = 테두리만, .pri = 별빛 채움, .dark = 한 층 올린 면) ── */
+[data-surface] .btn {
+  background: transparent; color: var(--oml-text-1);
+  border: 1px solid var(--oml-line-2); border-radius: var(--oml-r-2); font-weight: 500;
+  transition: background-color var(--oml-t-fast) var(--oml-ease), border-color var(--oml-t-fast) var(--oml-ease), box-shadow var(--oml-t-fast) var(--oml-ease);
+}
+[data-surface] .btn:hover:not(:disabled) { background: var(--oml-surface-2); border-color: var(--oml-line-3); }
+[data-surface] .btn.pri,
+[data-surface] .wrap > .card .btn {           /* welcome: 기본 .btn이 주 행동이다 */
+  background: var(--oml-accent); color: var(--oml-accent-ink); border: 1px solid var(--oml-accent); font-weight: 600;
+}
+[data-surface] .btn.pri:hover:not(:disabled),
+[data-surface] .wrap > .card .btn:hover:not(:disabled) { background: var(--oml-accent-strong); box-shadow: var(--oml-glow-1); }
+[data-surface] .btn.dark { background: var(--oml-surface-3); color: var(--oml-text-1); border: 1px solid var(--oml-line-2); font-weight: 600; }
+[data-surface] .btn.dark:hover:not(:disabled) { border-color: var(--oml-line-3); background: var(--oml-surface-3); }
+[data-surface] .btn.pill { border-radius: var(--oml-r-pill); }
+[data-surface] :is(.btn, .tab, .pill, .opt, .cand, .nav-rag, .more, .link, button, a, summary, [role=tab]):focus-visible {
+  outline: none; box-shadow: var(--oml-focus);
+}
+
+/* ── 공통: 입력 ── */
+[data-surface] :is(.inp, select, textarea, .entry input, #search, #q, #jd) {
+  background: var(--oml-surface-2) !important; color: var(--oml-text-1) !important;
+  border: 1px solid var(--oml-line-2) !important; border-radius: var(--oml-r-2) !important;
+}
+[data-surface] :is(.inp, select, textarea, .entry input, #search, #q, #jd):focus {
+  outline: none; border-color: var(--oml-accent) !important; box-shadow: var(--oml-focus);
+}
+
+/* ── 공통: 상태 알약 (흐린 바탕 + 같은 색 1px 테두리 + 같은 색 글자) ── */
+[data-surface] .p-green, [data-surface] .chip.good { background: var(--oml-ok-dim); color: var(--oml-ok); border: 1px solid var(--oml-ok); }
+[data-surface] .p-orange { background: var(--oml-warn-dim); color: var(--oml-warn); border: 1px solid var(--oml-warn); }
+[data-surface] .p-gray { background: var(--oml-neutral-dim); color: var(--oml-neutral); border: 1px solid var(--oml-neutral); }
+[data-surface] .p-blue { background: var(--oml-accent-dim); color: var(--oml-accent); border: 1px solid var(--oml-accent); }
+
+/* 신뢰 등급: 색만이 아니라 모양으로도 — A 실선+채움, B 실선 테두리만, C 점선 */
+[data-surface] :is(.badge.A, .badge-a, #rows .pill + .pill.p-green) { background: var(--oml-ok-dim); color: var(--oml-ok); border: 1px solid var(--oml-ok); }
+[data-surface] :is(.badge.B, .badge-b, #rows .pill + .pill.p-orange) { background: transparent; color: var(--oml-warn); border: 1px solid var(--oml-warn); }
+[data-surface] :is(.badge.C, .badge-c, #rows .pill + .pill.p-gray) { background: transparent; color: var(--oml-neutral); border: 1px dashed var(--oml-neutral); }
+[data-surface] .badge:not(.A):not(.B):not(.C):not(.badge-a):not(.badge-b):not(.badge-c) {
+  background: var(--oml-neutral-dim); color: var(--oml-neutral); border: 1px solid var(--oml-line-2);
+}
+
+/* ── 공통: 가림 표시 — 검은 띠 대신 "가림"이 읽히는 빗금 표식 ── */
+[data-surface] .redact,
+[data-surface] span[title][style*="background:#15181E;color:#15181E" i] {
+  background: repeating-linear-gradient(135deg, var(--oml-neutral-dim) 0 3px, transparent 3px 6px) !important;
+  color: var(--oml-text-2) !important; border: 1px dashed var(--oml-line-2); border-radius: var(--oml-r-1) !important;
+  padding: 0 .35em; font-size: .86em; letter-spacing: 0; cursor: help;
+}
+
+/* ── 공통: 인라인 style 속성의 색 바꾸기 (main·recruiter가 JS에서 박아 넣은 색) ── */
+[data-surface] [style*="background:#FFFFFF" i] { background: var(--oml-surface-1) !important; }
+[data-surface] [style*="background:#F6F7F9" i] { background: var(--oml-surface-2) !important; }
+[data-surface] :is([style*="background:#EAF0FF" i], [style*="background:#F4F7FF" i], [style*="background:#2A3040" i]) { background: var(--oml-accent-dim) !important; }
+[data-surface] [style*="background:#E6F6EC" i] { background: var(--oml-ok-dim) !important; }
+[data-surface] [style*="background:#FFF3E6" i] { background: var(--oml-warn-dim) !important; }
+[data-surface] [style*="background:#FEF3F2" i] { background: var(--oml-danger-dim) !important; }
+[data-surface] [style*="background:#E3E6EB" i] { background: var(--oml-neutral-dim) !important; }
+[data-surface] [style*="background:#15181E" i] { background: var(--oml-surface-3) !important; color: var(--oml-text-1) !important; }
+[data-surface] [style*="background:#1F4FD8" i] { background: var(--oml-accent) !important; }
+[data-surface] [style*="background:#1F4FD8" i][style*="color:#FFFFFF" i] { color: var(--oml-accent-ink) !important; }
+[data-surface] [style*="#E3E6EB" i] { border-color: var(--oml-line-1) !important; }
+[data-surface] :is([style*="#CDD3DC" i], [style*="#4A536A" i]) { border-color: var(--oml-line-2) !important; }
+[data-surface] [style*="dashed #9AA3B2" i] { border-color: var(--oml-line-3) !important; }
+[data-surface] [style*="#C5D4FB" i] { border-color: var(--compat-accent-line) !important; }
+[data-surface] [style*="#BFE3CC" i] { border-color: var(--oml-ok) !important; }
+[data-surface] [style*="#F3D3AE" i] { border-color: var(--oml-warn) !important; }
+[data-surface] [style*="#F1C7C2" i] { border-color: var(--oml-danger) !important; }
+[data-surface] [style*="color:#15181E" i] { color: var(--oml-text-1) !important; }
+[data-surface] [style*="color:#FFFFFF" i] { color: var(--oml-text-1) !important; }
+[data-surface] [style*="color:#C9CFDA" i] { color: var(--oml-text-2) !important; }
+[data-surface] :is([style*="color:#5B6472" i], [style*="color:#9AA3B2" i]) { color: var(--oml-text-3) !important; }
+[data-surface] [style*="color:#163BA6" i] { color: var(--oml-accent) !important; }
+[data-surface] [style*="color:#0F6B3A" i] { color: var(--oml-ok) !important; }
+[data-surface] [style*="color:#8A3F06" i] { color: var(--oml-warn) !important; }
+[data-surface] [style*="color:#B42318" i] { color: var(--oml-danger) !important; }
+/* 인라인 알약(span, 999px)에 같은 색 1px 테두리 */
+[data-surface] span[style*="border-radius:999px"] { box-shadow: inset 0 0 0 1px currentColor !important; }
+
+/* ── 공통: 움직임 줄이기 ── */
+@media (prefers-reduced-motion: reduce) {
+  [data-surface] *, [data-surface] *::before, [data-surface] *::after { transition-duration: 0s !important; }
+  [data-surface] .fade { animation: none !important; }
+  [data-surface] .sp { animation-duration: 2.4s !important; }
+}
+
+/* ═════════ applicant_welcome ═════════ */
+[data-surface] .wrap > h1 { font-size: var(--oml-fs-2xl); line-height: var(--oml-lh-tight); color: var(--oml-text-1); }
+[data-surface] .wrap > .tag { color: var(--oml-text-2); font-weight: 400; }
+[data-surface] .skip { font-family: var(--oml-font-sans); }
+[data-surface] .num {
+  background: var(--oml-surface-3); color: var(--oml-text-1); border: 1px solid var(--oml-line-2);
+  font-family: var(--oml-font-mono); font-weight: 500;
+}
+[data-surface] .card.done .num { background: var(--oml-ok-dim); color: var(--oml-ok); border-color: var(--oml-ok); }
+[data-surface] .st { font-weight: 600; color: var(--oml-text-1); }
+[data-surface] .opt { border: 1px solid var(--oml-line-1); border-radius: var(--oml-r-2); background: transparent; }
+[data-surface] .opt:hover:not(.off) { border-color: var(--oml-line-2); }
+[data-surface] .opt.on { background: var(--oml-accent-dim); border-color: var(--compat-accent-line); }
+[data-surface] .opt .l { font-weight: 600; }
+[data-surface] :is(.opt .d, .fld label, .note, .gray, .foot) { color: var(--oml-text-3); }
+[data-surface] .msg.ok, [data-surface] .ok { color: var(--oml-ok); }
+[data-surface] .err { color: var(--oml-danger); }
+[data-surface] #rows > .row { background: var(--oml-surface-2); border: 1px solid var(--oml-line-1); border-radius: var(--oml-r-2); }
+[data-surface] #rows > .row.hi { background: var(--oml-accent-dim); border-color: var(--compat-accent-line); }
+[data-surface] #rows > .row .big { font-weight: 600; color: var(--oml-text-1); }
+[data-surface] #rows > .row .sb { color: var(--oml-text-3); }
+[data-surface] .sp { border-color: var(--oml-line-1); border-top-color: var(--oml-accent); }
+[data-surface] .conn { color: var(--oml-text-2); border-color: var(--oml-line-2); }
+[data-surface] .stage { background: var(--oml-bg-0); border: 1px solid var(--oml-line-1); border-radius: var(--oml-r-3); }
+[data-surface] details.txt > summary { color: var(--oml-text-3); }
+
+/* ═════════ applicant_main ═════════ */
+/* 바깥 틀(인라인으로 밝은 바탕·글꼴을 박아 둠) */
+[data-surface] body > div[style*="min-height:940px"] {
+  background: transparent !important; color: var(--oml-text-1) !important; font-family: var(--oml-font-sans) !important;
+}
+/* 왼쪽 메뉴 (main·resume 공통 aria-label) */
+[data-surface] nav[aria-label="앱 메뉴"][style], [data-surface] .side {
+  background: var(--oml-bg-0) !important; color: var(--oml-text-2) !important; border-right: 1px solid var(--oml-line-1);
+}
+[data-surface] #appName, [data-surface] .side .brand b {
+  font-family: var(--oml-font-sans) !important; font-weight: 600 !important; font-size: var(--oml-fs-md) !important; letter-spacing: -.01em; color: var(--oml-text-1) !important;
+}
+[data-surface] nav[aria-label="앱 메뉴"] a[aria-current="page"] { box-shadow: inset 2px 0 0 var(--oml-accent); }
+[data-surface] .nav-set { color: var(--oml-text-3); }
+[data-surface] .nav-set:hover { color: var(--oml-text-1); }
+[data-surface] .nav-rag { border-color: var(--oml-line-1); color: var(--oml-text-2); border-radius: var(--oml-r-2); }
+[data-surface] .nav-rag.on { background: var(--oml-accent-dim); border-color: var(--compat-accent-line); color: var(--oml-text-1); }
+[data-surface] main > header h1[style] { font-size: var(--oml-fs-xl) !important; }
+[data-surface] :is(.sub, .cnt) { color: var(--oml-text-3); }
+[data-surface] .fs legend { font-weight: 600; color: var(--oml-text-1); }
+/* 큰 숫자·제목은 디스플레이 서체로 */
+[data-surface] :is(#scale, #sum) :is([style*="font-size:22px"], [style*="font-size:26px"]) {
+  font-family: var(--oml-font-sans) !important; font-weight: 600 !important; letter-spacing: -.01em;
+}
+/* 쌓인 기록 카드의 등급 알약 (둘째 알약) — A/B/C 모양 */
+[data-surface] #scale span + span[style*="background:#E6F6EC" i] { background: var(--oml-ok-dim) !important; border: 1px solid var(--oml-ok); box-shadow: none !important; }
+[data-surface] #scale span + span[style*="background:#FFF3E6" i] { background: transparent !important; border: 1px solid var(--oml-warn); box-shadow: none !important; }
+[data-surface] #scale span + span[style*="background:#E3E6EB" i] { background: transparent !important; color: var(--oml-neutral) !important; border: 1px dashed var(--oml-neutral) !important; box-shadow: none !important; }
+[data-surface] #scale span[style*="background:#1F4FD8" i] { background: var(--oml-accent-dim) !important; color: var(--oml-accent) !important; }
+/* 진행 막대 */
+[data-surface] #prog [style^="height:8px"] { background: var(--oml-line-1) !important; }
+/* 표 */
+[data-surface] .t th, [data-surface] .t td { border-bottom-color: var(--oml-line-1); }
+[data-surface] .t thead th { background: var(--oml-surface-1); color: var(--oml-text-3); }
+[data-surface] .t tbody tr:hover { background: var(--oml-surface-2); }
+[data-surface] .t tbody tr[style*="background:#F4F7FF" i] { box-shadow: inset 2px 0 0 var(--oml-accent); }
+/* 강점 축 알약 (main .pill = 축 이름) */
+[data-surface="applicant"] .pill:not(.btn):not([class*="p-"]) {
+  background: var(--oml-accent-dim); color: var(--oml-accent); border: 1px solid var(--compat-accent-line);
+}
+/* 탭 */
+[data-surface] .tab { background: transparent; color: var(--oml-text-2); border: 1px solid var(--oml-line-2); border-radius: var(--oml-r-pill); }
+[data-surface] .tab.on { background: var(--oml-accent-dim); color: var(--oml-text-1); border-color: var(--compat-accent-line); font-weight: 600; }
+/* 미리보기 대화: 지원자 = 별빛 흐림, 에이전트 = 한 층 위 면 */
+[data-surface="applicant"] #pv [style^="background:#F6F7F9;border-radius:8px" i] {
+  background: var(--oml-accent-dim) !important; box-shadow: inset 0 0 0 1px var(--compat-accent-line);
+}
+[data-surface="applicant"] #pv [style^="border:1px solid #E3E6EB;border-radius:8px" i] { background: var(--oml-surface-2); }
+/* 대화 상자·알림 */
+[data-surface] dialog {
+  background: var(--oml-surface-1); color: var(--oml-text-1); border: 1px solid var(--oml-line-2);
+  border-radius: var(--oml-r-3); box-shadow: var(--oml-shadow-2);
+}
+[data-surface] dialog::backdrop { background: color-mix(in srgb, var(--oml-bg-0) 72%, transparent); }
+[data-surface] #toast { background: var(--oml-surface-3); color: var(--oml-text-1); border: 1px solid var(--oml-line-2); box-shadow: var(--oml-shadow-2); }
+[data-surface] #toast.err { background: var(--oml-surface-3); color: var(--oml-warn); border-color: var(--oml-warn); }
+
+/* ═════════ applicant_resume ═════════ */
+/* 이 화면은 자체 CSS 변수(--bg, --ink …)로 칠한다: 변수만 토큰으로 바꿔 끼운다.
+   .doc(이력서 종이)에서도 같은 블록이 다시 계산되도록 두 선택자에 함께 건다. */
+[data-surface="applicant"], [data-surface="applicant"] .doc {
+  --font: var(--oml-font-sans);
+  --bg: var(--oml-bg-1); --surface: var(--oml-surface-1); --paper: var(--oml-paper);
+  --ink: var(--oml-text-1); --ink-soft: var(--oml-text-2); --ink-faint: var(--oml-text-3);
+  --line: var(--oml-line-1); --line-strong: var(--oml-line-2);
+  --nav-bg: var(--oml-bg-0); --nav-ink: var(--oml-text-2); --nav-ink-soft: var(--oml-text-3);
+  --nav-on: var(--oml-accent-dim); --nav-line: var(--oml-line-1); --nav-strong: var(--oml-text-1);
+  --accent: var(--oml-accent); --accent-ink: var(--oml-accent); --accent-soft: var(--oml-accent-dim);
+  --accent-band: var(--oml-accent); --accent-bg: var(--oml-accent-dim); --accent-line: var(--compat-accent-line);
+  --on-accent: var(--oml-accent-ink); --dark: var(--oml-surface-3); --on-dark: var(--oml-text-1);
+  --good-bg: var(--oml-ok-dim); --good-ink: var(--oml-ok);
+  --warn-bg: var(--oml-warn-dim); --warn-ink: var(--oml-warn); --warn-line: var(--oml-warn);
+  --bad: var(--oml-danger); --redact: var(--oml-neutral);
+  --r: var(--oml-r-2); --r-lg: var(--oml-r-3);
+}
+/* 이력서 종이: 별빛을 받은 밝은 면. 안쪽에서 토큰 자체를 종이 값으로 바꿔
+   버튼·배지·입력 같은 공통 규칙이 종이 위에서도 맞는 색을 쓰게 한다. */
+[data-surface] .doc {
+  color-scheme: light;
+  --oml-bg-1: var(--oml-paper-edge); --oml-bg-2: var(--oml-paper);
+  --oml-surface-1: var(--oml-paper); --oml-surface-2: var(--oml-paper); --oml-surface-3: var(--oml-paper-edge);
+  --oml-line-1: var(--oml-paper-line);
+  --oml-line-2: color-mix(in srgb, var(--oml-paper-ink) 22%, transparent);
+  --oml-line-3: color-mix(in srgb, var(--oml-paper-ink) 40%, transparent);
+  --oml-text-1: var(--oml-paper-ink); --oml-text-2: var(--oml-paper-ink-2); --oml-text-3: var(--oml-paper-ink-2);
+  --oml-accent: var(--oml-paper-add); --oml-accent-strong: var(--oml-paper-add);
+  --oml-accent-ink: var(--oml-paper); --oml-accent-dim: var(--oml-paper-add-bg);
+  --oml-ok: var(--compat-ok-paper); --oml-ok-dim: color-mix(in srgb, var(--compat-ok-paper) 10%, transparent);
+  --oml-warn: var(--compat-warn-paper); --oml-warn-dim: color-mix(in srgb, var(--compat-warn-paper) 10%, transparent);
+  --oml-danger: var(--compat-danger-paper); --oml-danger-dim: color-mix(in srgb, var(--compat-danger-paper) 9%, transparent);
+  --oml-neutral: var(--oml-paper-ink-2); --oml-neutral-dim: color-mix(in srgb, var(--oml-paper-ink-2) 10%, transparent);
+  --oml-glow-1: 0 0 0 1px var(--oml-paper-add), 0 0 0 4px var(--oml-paper-add-bg);
+  --oml-focus: 0 0 0 2px var(--oml-paper), 0 0 0 4px var(--oml-paper-add);
+  background: var(--oml-paper); color: var(--oml-paper-ink);
+  border: 1px solid var(--oml-paper-edge); border-radius: var(--oml-r-3); box-shadow: var(--oml-shadow-2);
+}
+[data-surface] .doc-title { font-weight: 600; }
+[data-surface] .doc-section { font-weight: 600; }
+[data-surface] .added { border-left-width: 2px; }
+[data-surface] :is(.added, .proposal) .tag { font-weight: 600; letter-spacing: 0; }
+[data-surface] .pageh h1 { font-size: var(--oml-fs-xl); }
+[data-surface] :is(.toolbar, .picker, .chat-box) { box-shadow: var(--oml-shadow-1); }
+[data-surface] .side .menu a.on { box-shadow: inset 2px 0 0 var(--oml-accent); }
+[data-surface] .cand.on { border-color: var(--compat-accent-line); }
+[data-surface="applicant"] .chip:not(.good) { border: 1px solid var(--compat-accent-line); }
+/* 근거 판정 점수: 숫자 폭을 고정해 줄이 흔들리지 않게 */
+[data-surface] .score { font-variant-numeric: tabular-nums; color: var(--oml-text-2); }
+/* 옆 대화 말풍선 */
+[data-surface] .bubble-user {
+  background: var(--oml-accent-dim); color: var(--oml-text-1); border: 1px solid var(--compat-accent-line);
+}
+[data-surface] .bubble-agent .body { background: var(--oml-surface-2); border: 1px solid var(--oml-line-1); color: var(--oml-text-1); }
+[data-surface] .bubble-agent .body.blocked { background: var(--oml-warn-dim); border-color: var(--oml-warn); color: var(--oml-text-1); }
+[data-surface] .bubble-agent .body.blocked .strong { color: var(--oml-warn); }
+[data-surface] .chat-head { font-weight: 600; }
+[data-surface] .evidence .quote { background: var(--oml-surface-2); border-left: 2px solid var(--oml-line-2); }
+[data-surface] .doc .evidence .quote { background: var(--oml-paper-edge); }
+
+/* ═════════ recruiter ═════════ */
+[data-surface="recruiter"] .hdr { background: var(--oml-surface-1); border-bottom-color: var(--oml-line-1); }
+[data-surface="recruiter"] h1[style] { font-size: var(--oml-fs-xl) !important; }
+[data-surface="recruiter"] .entry {
+  background: var(--oml-surface-1); border-color: var(--oml-line-1); border-radius: var(--oml-r-3); box-shadow: var(--oml-shadow-2);
+}
+[data-surface="recruiter"] .entry input { font-weight: 400; }
+[data-surface="recruiter"] .chip { background: var(--oml-surface-3); color: var(--oml-text-2); border: 1px solid var(--oml-line-1); }
+[data-surface="recruiter"] .pill { border-radius: var(--oml-r-pill); }
+[data-surface="recruiter"] .pill:hover:not(:disabled) { box-shadow: var(--oml-glow-1); }
+/* 묻기·입장 버튼(파랑 채움)과 근거 찾기 버튼(검정 채움) */
+[data-surface="recruiter"] button[style*="background:#1F4FD8" i] { border-radius: var(--oml-r-2) !important; }
+[data-surface="recruiter"] button[style*="background:#1F4FD8" i]:hover:not(:disabled) { box-shadow: var(--oml-glow-1); }
+[data-surface="recruiter"] button[style*="background:#15181E" i] { border: 1px solid var(--oml-line-2) !important; border-radius: var(--oml-r-2) !important; }
+/* 사용자 질문 말풍선 */
+[data-surface] .bub {
+  background: var(--oml-accent-dim) !important; color: var(--oml-text-1) !important;
+  border: 1px solid var(--compat-accent-line);
+}
+/* 답 카드: 한 층 위 면 */
+[data-surface="recruiter"] [style^="display:flex;flex-direction:column;gap:10px;border:1px solid #E3E6EB" i],
+[data-surface="recruiter"] [style^="border:1px solid #E3E6EB;border-radius:12px;padding:14px 18px" i] {
+  background: var(--oml-surface-2); box-shadow: var(--oml-shadow-1);
+}
+/* 출처 카드(답 카드 안): 바탕과 구분되게 카드 면 + 선 */
+[data-surface="recruiter"] [style^="background:#F6F7F9;border-radius:8px;padding:10px 12px" i] {
+  background: var(--oml-surface-1) !important; border: 1px solid var(--oml-line-1);
+}
+/* 출처 카드의 등급 알약 — A/B/C 모양 */
+[data-surface="recruiter"] span[style^="padding:2px 8px;border-radius:999px;background:#E6F6EC" i] { border: 1px solid var(--oml-ok); box-shadow: none !important; }
+[data-surface="recruiter"] span[style^="padding:2px 8px;border-radius:999px;background:#FFF3E6" i] { background: transparent !important; border: 1px solid var(--oml-warn); box-shadow: none !important; }
+[data-surface="recruiter"] span[style^="padding:2px 8px;border-radius:999px;background:#E3E6EB" i] { background: transparent !important; color: var(--oml-neutral) !important; border: 1px dashed var(--oml-neutral) !important; box-shadow: none !important; }
+/* 오른쪽 "우리 회사와 맞는지 보기" */
+[data-surface="recruiter"] aside[style] {
+  background: var(--oml-surface-1) !important; border: 1px solid var(--oml-line-1); box-shadow: var(--oml-shadow-1);
+  border-radius: var(--oml-r-3) !important;
+}
+[data-surface="recruiter"] aside [style*="dashed #9AA3B2" i] { background: var(--oml-surface-2) !important; }

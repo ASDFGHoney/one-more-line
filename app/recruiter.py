@@ -91,7 +91,7 @@ def _scope(aff: str) -> dict:
     home = _home()
     st = ragview.meta(home).get("stats") or {}
     by = st.get("by_source") or {"sessions": st.get("sessions", 0)}
-    grades = {"sessions": "C", "github": "A", "mail": "A·B", "browser": "C"}
+    grades = {"sessions": "C", "github": "A", "mail": "A·B", "browser": "C", "files": "C"}
     return {
         "applicant": d.get("display_name", "지원자"), "role_line": d.get("role_line", ""), "affiliation": aff,
         "sessions": st.get("sessions", 0), "projects": st.get("projects", 0),

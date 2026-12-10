@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One More Line · 데이터와 공개 필터</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/brand/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* 이 화면의 배치와 색은 모두 theme.css의 --oml-* 토큰만 쓴다. */
 *{box-sizing:border-box}
@@ -34,14 +34,14 @@ input[type=checkbox]{accent-color:var(--oml-accent);width:16px;height:16px;margi
 
 .main{flex:1 1 560px;min-width:0;padding:28px 32px 48px;display:flex;flex-direction:column;gap:20px}
 
-/* 규모 띠: 이 화면의 주인공. 빛은 여기에만 둔다 */
-.scale{display:flex;flex-direction:column;gap:14px;padding:28px 32px 20px;box-shadow:var(--oml-glow-2);background:linear-gradient(180deg,var(--oml-surface-3),var(--oml-surface-1) 140px);border-color:var(--oml-line-2)}
-.scale-h{margin:0;font-family:var(--oml-font-display);font-weight:400;font-size:var(--oml-fs-2xl);line-height:1.2;letter-spacing:-.005em;color:var(--oml-text-1);text-wrap:balance}
+/* 규모 띠: 이 맥에 쌓여 있던 기록의 크기 */
+.scale{display:flex;flex-direction:column;gap:14px;padding:24px 28px 16px}
+.scale-h{margin:0;font-weight:600;font-size:var(--oml-fs-xl);line-height:1.35;letter-spacing:-.015em;color:var(--oml-text-1);text-wrap:balance}
 .scale .oml-horizon{margin:6px 0 2px}
-.scale .oml-row{padding:18px 4px}
+.scale .oml-row{padding:14px 4px}
 .scale .oml-row:last-child{border-bottom:0}
-.scale .oml-row__big{color:var(--oml-text-2);font-family:var(--oml-font-display);font-weight:400;font-size:var(--oml-fs-xl)}
-.scale .oml-row[data-main] .oml-row__big{color:var(--oml-text-1);font-size:var(--oml-fs-2xl)}
+.scale .oml-row__big{color:var(--oml-text-2);font-weight:600;font-size:var(--oml-fs-lg)}
+.scale .oml-row[data-main] .oml-row__big{color:var(--oml-text-1);font-size:var(--oml-fs-xl)}
 .scale .oml-row[data-main] .oml-row__role{color:var(--oml-accent)}
 .scale .oml-row .oml-row__sub{font-size:var(--oml-fs-sm)}
 .scale-badges{grid-area:badge;justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
@@ -51,7 +51,7 @@ input[type=checkbox]{accent-color:var(--oml-accent);width:16px;height:16px;margi
 .scale-note{margin:0;font-size:var(--oml-fs-sm);color:var(--oml-text-3);max-width:70ch}
 
 .pagehead{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
-.pagehead h1{margin:2px 0 0;font-size:var(--oml-fs-xl);line-height:1.3;font-family:var(--oml-font-display);font-weight:400;color:var(--oml-text-1)}
+.pagehead h1{margin:2px 0 0;font-size:var(--oml-fs-xl);line-height:1.35;font-weight:600;letter-spacing:-.015em;color:var(--oml-text-1)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .reason{font-size:var(--oml-fs-xs);color:var(--oml-text-3);flex-basis:100%;text-align:right}
 .oml-btn.live{color:var(--oml-ok);border-color:var(--oml-ok);background:var(--oml-ok-dim)}
@@ -65,7 +65,7 @@ input[type=checkbox]{accent-color:var(--oml-accent);width:16px;height:16px;margi
 .ok-t{font-weight:600;color:var(--oml-ok)}
 .priv{padding:16px;display:flex;flex-direction:column;gap:12px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.kv b{display:block;font-family:var(--oml-font-display);font-weight:400;font-size:var(--oml-fs-lg)}
+.kv b{display:block;font-weight:600;font-size:var(--oml-fs-md)}
 .sub{font-size:var(--oml-fs-xs);color:var(--oml-text-3)}
 .sub2{font-size:var(--oml-fs-sm);color:var(--oml-text-2)}
 .caution{font-size:var(--oml-fs-xs);color:var(--oml-warn);background:var(--oml-warn-dim);border:1px solid color-mix(in srgb,var(--oml-warn) 35%,transparent);border-radius:var(--oml-r-2);padding:8px 10px}
@@ -73,14 +73,14 @@ input[type=checkbox]{accent-color:var(--oml-accent);width:16px;height:16px;margi
 
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .sumc{padding:14px 16px;display:flex;flex-direction:column;gap:4px}
-.sumc .big{font-family:var(--oml-font-display);font-size:var(--oml-fs-lg);line-height:1.3;color:var(--oml-text-1)}
+.sumc .big{font-size:var(--oml-fs-md);font-weight:600;line-height:1.4;color:var(--oml-text-1)}
 .sumc .mid{font-size:var(--oml-fs-md);font-weight:600;margin-top:2px}
 .sumc[data-tone=accent]{border-color:color-mix(in srgb,var(--oml-accent) 45%,transparent)}
 .sumc[data-tone=accent] .oml-eyebrow{color:var(--oml-accent)}
 .sumc[data-tone=warn] .oml-eyebrow{color:var(--oml-warn)}
 
 .cols{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.filters{flex:1 1 220px;max-width:100%;padding:18px;display:flex;flex-direction:column;gap:18px}
+.filters{flex:1 1 264px;max-width:100%;padding:18px;display:flex;flex-direction:column;gap:18px}
 .fs{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
 .fs legend{font-weight:600;padding:0;margin-bottom:6px;color:var(--oml-text-1)}
 .grp-h{font-weight:600}
@@ -132,7 +132,7 @@ input[type=checkbox]{accent-color:var(--oml-accent);width:16px;height:16px;margi
 .items{display:flex;flex-direction:column;max-height:360px;overflow:auto}
 .item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--oml-line-1);flex-wrap:wrap}
 .item.off{color:var(--oml-text-3)}
-.item .when{min-width:48px;font-family:var(--oml-font-mono);font-size:var(--oml-fs-xs);color:var(--oml-text-3);padding-top:2px}
+.item .when{min-width:48px;font-size:var(--oml-fs-xs);color:var(--oml-text-3);padding-top:2px}
 .item .what{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
 .item .what b{font-weight:500;display:block}
 .logrow{padding:7px 0;border-bottom:1px solid var(--oml-line-1);display:flex;gap:8px;flex-wrap:wrap;align-items:center;overflow-wrap:anywhere;color:var(--oml-text-2);font-size:var(--oml-fs-sm)}
@@ -239,9 +239,9 @@ dialog::backdrop{background:color-mix(in srgb,var(--oml-bg-0) 72%,transparent)}
 <script src="/brand/cosmos.js" onerror="window.__cosmosFailed=true"></script>
 <script>
 'use strict';
-const SRC_NAME = {sessions: '세션', github: 'GitHub', mail: '메일', browser: '브라우저'};
-const TAB_NAME = {github: 'GitHub', mail: '메일', browser: '브라우저 기록'};
-const DEFAULT_PROJECTS = [];
+const SRC_NAME = {sessions: '세션', github: 'GitHub', mail: '메일', browser: '브라우저', files: '문서 파일'};
+const TAB_NAME = {github: 'GitHub', mail: '메일', browser: '브라우저 기록', files: '문서 파일'};
+const DEFAULT_PROJECTS = [];   // 기본 선택은 이름이 아니라 서버가 주는 규칙(프로젝트 폴더인지)으로 정한다
 const GRADE_TEXT = {A: '제3자 기록 · 검증 가능', B: '제3자 기록 · 검증 어려움', C: '자기 기록'};
 const AXIS_KEY = {'지시하기': 'direct', '검증하기': 'verify', '바로잡기': 'correct', '이해하고 배우기': 'learn'};
 const S = {ov: null, rule: null, ragId: null, name: '', q: '', qr: null, sel: null, pv: null, share: null,
@@ -285,10 +285,10 @@ async function api(method, path, body) {
 }
 const fail = e => toast(e && e.message ? e.message : String(e));
 const EMPTY = () => ({projects: [], agents: [], date_from: '', date_to: '', axes: [], excluded: [], pinned: [],
-  excluded_scenes: [], sources: ['sessions'], excluded_items: []});
+  excluded_scenes: [], sources: ['sessions'], excluded_items: [], files_on: []});
 function normRule(r) {
   const b = Object.assign(EMPTY(), r && typeof r === 'object' ? r : {});
-  for (const k of ['projects', 'agents', 'axes', 'excluded', 'pinned', 'excluded_scenes', 'sources', 'excluded_items']) b[k] = arr(b[k]);
+  for (const k of ['projects', 'agents', 'axes', 'excluded', 'pinned', 'excluded_scenes', 'sources', 'excluded_items', 'files_on']) b[k] = arr(b[k]);
   b.date_from = b.date_from || ''; b.date_to = b.date_to || '';
   return b;
 }
@@ -498,7 +498,7 @@ function renderScale() {
 // ---------- 요약·필터 ----------
 function otherCount() {
   let n = 0;
-  for (const id of ['github', 'mail', 'browser']) if (S.rule.sources.includes(id) && S.src[id]) n += Number(S.src[id].count_public) || 0;
+  for (const id of ['github', 'mail', 'browser', 'files']) if (S.rule.sources.includes(id) && S.src[id]) n += Number(S.src[id].count_public) || 0;
   return n;
 }
 const sumCard = (tone, eyebrow, ...k) => h('div', {class: 'oml-card sumc', 'data-tone': tone || null}, h('div', {class: 'oml-eyebrow'}, eyebrow), k);
@@ -521,8 +521,8 @@ function renderPrivSummary() {
   clear($('sum'),
     sumCard('', '담긴 기록', h('div', {class: 'big oml-num'}, '세션 ' + (t.sessions || 0).toLocaleString() + '개'),
       h('div', {class: 'sub'}, '프로젝트 ' + (t.projects || 0) + '개 · ' + (t.date_from || '') + ' ~ ' + md(t.date_to))),
-    sumCard('accent', '쓰임', h('div', {class: 'mid'}, '이력서 다듬기(화면 2)의 근거'), h('div', {class: 'sub'}, '지원자 앱 안에서만 열림')),
-    sumCard('warn', '공개', h('div', {class: 'mid'}, '공개할 수 없음'), h('div', {class: 'sub'}, '표시 ' + (q.count_matched != null ? q.count_matched : 0) + '개 세션')));
+    sumCard('accent', '쓰임', h('div', {class: 'mid'}, '이력서 다듬기의 근거'), h('div', {class: 'sub'}, '지원자 앱 안에서만 열림')),
+    sumCard('warn', '공개', h('div', {class: 'mid'}, '공개할 수 없음'), h('div', {class: 'sub'}, '세션 ' + (q.count_matched != null ? q.count_matched : 0) + '개 표시')));
 }
 function renderPrivInfo() {
   const box = $('priv'), r = ragById(S.ragId);
@@ -532,7 +532,7 @@ function renderPrivInfo() {
   box.hidden = false;
   clear(box, h('div', {class: 'fs-top'}, h('div', {class: 'sec-t'}, '내 기록 전체'),
       h('span', {class: 'tag'}, lockIcon(), '지원자 앱 전용')),
-    h('div', {class: 'sub2'}, "이 맥의 기록 전부를 가림을 거쳐 담은 RAG입니다. 이력서 다듬기(화면 2)가 근거로 씁니다. 채용 담당자에게는 공개할 수 없습니다. 공개할 범위는 '공개용 기본'이나 새 RAG에서 고르세요."),
+    h('div', {class: 'sub2'}, "이 맥의 기록 전부를 가림을 거쳐 담은 RAG입니다. 이력서 다듬기가 근거로 씁니다. 채용 담당자에게는 공개할 수 없습니다. 공개할 범위는 '공개용 기본'이나 새 RAG에서 고르세요."),
     r.status === 'built' ? h('div', {class: 'kv'},
       kv('세션', (st.sessions || 0).toLocaleString() + '개'), kv('대화', (st.turns || 0).toLocaleString() + '턴'),
       kv('기간', (st.date_from || '') + ' ~ ' + md(st.date_to)), kv('프로젝트', (st.projects || 0) + '개'),
@@ -682,7 +682,7 @@ async function loadSources() {
 }
 function renderOthers() {
   const box = $('others'), info = S.src[S.tab] || {}, sinfo = arr(S.ov && S.ov.sources).find(s => s.id === S.tab) || {};
-  const tabs = h('div', {class: 'oml-seg', role: 'group', 'aria-label': '다른 출처 고르기'}, ['github', 'mail', 'browser'].map(id => {
+  const tabs = h('div', {class: 'oml-seg', role: 'group', 'aria-label': '다른 출처 고르기'}, ['github', 'mail', 'browser', 'files'].map(id => {
     const cnt = S.src[id] && S.src[id].source ? S.src[id].source.count : (arr(S.ov && S.ov.sources).find(s => s.id === id) || {}).count;
     return h('button', {type: 'button', 'aria-pressed': S.tab === id ? 'true' : 'false', onclick: () => { S.tab = id; renderOthers(); }}, TAB_NAME[id] + ' ' + (cnt || 0));
   }));
@@ -700,11 +700,12 @@ function renderOthers() {
     : info.error ? h('div', {class: 'warn-t'}, info.error)
     : !items.length ? h('div', {class: 'sub'}, '가져온 기록이 없습니다.')
     : h('div', {class: 'items'}, items.map(f => {
-      const on = !S.rule.excluded_items.includes(f.id) && f.public !== false;
+      const isFile = S.tab === 'files';   // 문서 파일은 켠 것만 공개한다(기본 꺼짐)
+      const on = isFile ? f.public === true : (!S.rule.excluded_items.includes(f.id) && f.public !== false);
       const url = typeof f.verify_url === 'string' && f.verify_url.startsWith('https://') ? f.verify_url : null;
       const gl = gradeLetters(f.grade || f.badge);
       return h('div', {class: 'item' + (on ? '' : ' off')},
-        h('label', {class: 'lb', style: 'min-width:64px'}, h('input', {type: 'checkbox', checked: on, onchange: e => { toggleIn(S.rule.excluded_items, f.id, !e.target.checked); runQuery(); }}), on ? '공개' : '제외'),
+        h('label', {class: 'lb', style: 'min-width:64px'}, h('input', {type: 'checkbox', checked: on, onchange: e => { if (isFile) { toggleIn(S.rule.files_on, f.id, e.target.checked); if (e.target.checked) toggleIn(S.rule.sources, 'files', true); } else toggleIn(S.rule.excluded_items, f.id, !e.target.checked); runQuery(); }}), on ? '공개' : (isFile ? '꺼짐' : '제외')),
         h('span', {class: 'when'}, md(f.date)),
         h('div', {class: 'what'}, h('b', {}, f.title || ''), h('span', {class: 'sub'}, f.fact || '')),
         gl.map(L => gradeBadge(L, false)),
@@ -712,6 +713,7 @@ function renderOthers() {
     }));
   clear(box, h('div', {class: 'sec-t'}, '다른 출처의 기록'),
     h('div', {class: 'otop'}, tabs, col),
+    S.tab === 'files' ? h('div', {class: 'caution'}, '문서 파일은 기본으로 공개하지 않습니다. 여기서 켠 파일만 가림(키·토큰, 연락처, 경로, 타인 이름)을 거쳐 공개 RAG에 들어갑니다. AutoRAG가 PDF·PPT·엑셀·한글 문서를 읽었습니다.') :
     S.tab !== 'github' ? h('div', {class: 'caution'}, '채용 담당자에게는 아래 문장과 배지만 보입니다. 메일 본문과 주소 목록은 나가지 않습니다.') : null,
     list);
 }
@@ -823,9 +825,9 @@ async function init() {
   else {
     const names = arr(S.ov.projects).map(p => p.name);
     S.name = '새 RAG'; S.rule = EMPTY();
-    S.rule.sources = arr(S.ov.sources).filter(s => s.connected).map(s => s.id);
+    S.rule.sources = arr(S.ov.sources).filter(s => s.connected && s.id !== 'files').map(s => s.id);
     if (!S.rule.sources.length) S.rule.sources = ['sessions'];
-    S.rule.projects = DEFAULT_PROJECTS.filter(p => names.includes(p));
+    S.rule.projects = arr(S.ov.projects).filter(p => !p.personal).map(p => p.name);
     renderAll(); runQuery(); renderPreview();
   }
   renderStrips();
