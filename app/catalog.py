@@ -127,7 +127,12 @@ def local_date(iso: str | None) -> str:
 
 
 def _load():
-    mtime = config.WOMBAT_CATALOG.stat().st_mtime
+    try:
+        mtime = config.WOMBAT_CATALOG.stat().st_mtime
+    except OSError:                                          # 아직 모은 세션이 없다 → 빈 목록으로 연다
+        with _lock:
+            _cache.update(mtime=None, sessions={}, axes={})
+        return
     with _lock:
         if _cache["mtime"] == mtime and _cache["sessions"] is not None:
             return
