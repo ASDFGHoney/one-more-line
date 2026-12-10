@@ -79,7 +79,7 @@ def _answerable(home: Path, questions: list[str]) -> list[str]:
     with ThreadPoolExecutor(max_workers=4) as pool:
         kept = [q for q, good in zip(questions, pool.map(ok, questions[:8])) if good]
     n = len(questions[:8])
-    trace.add("Qwen", f"추천 질문 검증 autorag lite retrieve + {config.MODEL_ANSWER} · 질문 {n}개 중 {len(kept)}개 답함"
+    trace.add(trace.llm_name(config.MODEL_ANSWER), f"추천 질문 검증 autorag lite retrieve + {config.MODEL_ANSWER} · 질문 {n}개 중 {len(kept)}개 답함"
                       f" · {time.time() - t0:.1f}초")
     return kept
 

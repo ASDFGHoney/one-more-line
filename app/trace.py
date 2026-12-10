@@ -32,8 +32,13 @@ def autorag(label: str, command: str, detail: str, seconds: float) -> None:
     add("AutoRAG", f"{label} AutoRAG Agent · {command}" + (f" · {detail}" if detail else "") + f" · {seconds:.1f}초")
 
 
+def llm_name(model: str) -> str:
+    """화면에 적는 제공자 이름: Qwen 모델이면 Qwen, 다른 모델(로컬 모델 등)이면 LLM."""
+    return "Qwen" if str(model).lower().startswith("qwen") else "LLM"
+
+
 def qwen(label: str, model: str, seconds: float | None, detail: str = "") -> None:
-    add("Qwen", f"{label} {model}" + (f" {detail}" if detail else "")
+    add(llm_name(model), f"{label} {model}" + (f" {detail}" if detail else "")
         + (f" · {seconds:.1f}초" if seconds is not None else " · 저장된 결과"))
 
 

@@ -321,7 +321,7 @@ def _build(rag_id: str) -> None:
 
     # 1) 가림 준비: 타인 이름 후보
     _progress(rag_id, step="가림", progress=0.05, message="타인 이름 후보를 찾는 중",
-              command=f"Qwen · {config.MODEL_JUDGE} 타인 이름 고르기")
+              command=f"{trace.llm_name(config.MODEL_JUDGE)} · {config.MODEL_JUDGE} 타인 이름 고르기")
     all_turns: dict[str, list[dict]] = {}
     for s in public:
         all_turns[s["key"]] = catalog.get_turns(s["key"])
@@ -460,7 +460,7 @@ def _build(rag_id: str) -> None:
     stats["docs_mb"] = round(size / 1048576, 1)
     set_rag(rag_id, status="built", stats=stats, built_at=_now())
     _progress(rag_id, status="built", step="강점 장면 찾기", progress=0.9, message="축별 강점 장면과 추천 질문을 준비하는 중",
-              command=f"Qwen · {config.MODEL_JUDGE} 강점 분류 · {config.MODEL_WRITE} 추천 질문 · {config.MODEL_ANSWER} 검증")
+              command=f"{trace.llm_name(config.MODEL_JUDGE)} · {config.MODEL_JUDGE} 강점 분류 · {config.MODEL_WRITE} 추천 질문 · {config.MODEL_ANSWER} 검증")
     try:
         from . import strengths
         strengths.prepare(home)

@@ -1,6 +1,7 @@
 """경로와 환경 설정. 비밀은 .env에서 환경 변수로만 읽는다."""
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -53,10 +54,55 @@ def _autorag_bin() -> str:
 
 AUTORAG_BIN = _autorag_bin()
 
-# Qwen 모델 역할
-MODEL_ANSWER = "qwen3.7-plus"    # 채용 담당자 답변, 공고 요구 항목 뽑기
-MODEL_JUDGE = "qwen3.8-flash"    # 근거 판정, 장면 분류, 가림 보조, 메일·브라우저 사실 추출
-MODEL_WRITE = "qwen4-max"        # 이력서 문장, 추천 질문, 면접 질문
+# 역할별 모델. 기본은 Qwen이고, 앱에서 다른 제공자(로컬 모델 등)를 고르면 그때 정한 이름을 쓴다.
+# config.MODEL_ANSWER / MODEL_JUDGE / MODEL_WRITE 는 읽을 때마다 아래 model()을 거친다(import 때 굳지 않는다).
+MODEL_DEFAULTS = {
+    "answer": "qwen3.7-plus",    # 채용 담당자 답변, 공고 요구 항목 뽑기
+    "judge": "qwen3.8-flash",    # 근거 판정, 장면 분류, 가림 보조, 메일·브라우저 사실 추출
+    "write": "qwen4-max",        # 이력서 문장, 추천 질문, 면접 질문
+}
+MODELS_FILE = STATE_DIR / "models.json"   # 앱에서 고른 모델 이름(없으면 환경 변수, 그다음 기본값)
+_MODEL_ATTR = {"MODEL_ANSWER": "answer", "MODEL_JUDGE": "judge", "MODEL_WRITE": "write"}
+_models: dict = {"mtime": None, "data": {}}
+
+
+def _saved_models() -> dict:
+    try:
+        mtime = MODELS_FILE.stat().st_mtime
+    except OSError:
+        return {}
+    if _models["mtime"] != mtime:
+        try:
+            data = json.loads(MODELS_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            data = {}
+        _models.update(mtime=mtime, data=data if isinstance(data, dict) else {})
+    return _models["data"]
+
+
+def model(role: str) -> str:
+    """역할(answer·judge·write)에 쓸 모델 이름: 앱에서 고른 값 → 환경 변수 MODEL_<역할> → 기본값."""
+    return (str(_saved_models().get(role) or "").strip() or os.environ.get("MODEL_" + role.upper(), "").strip()
+            or MODEL_DEFAULTS[role])
+
+
+def set_models(models: dict | None) -> None:
+    """앱에서 고른 모델 이름을 저장한다. None이면 지워서 환경 변수·기본값으로 돌아간다."""
+    if not models:
+        try:
+            MODELS_FILE.unlink()
+        except OSError:
+            pass
+        return
+    tmp = MODELS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps({r: str(models.get(r) or "") for r in MODEL_DEFAULTS}, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(MODELS_FILE)
+
+
+def __getattr__(name: str):
+    if name in _MODEL_ATTR:
+        return model(_MODEL_ATTR[name])
+    raise AttributeError(name)
 
 JUDGE_THRESHOLD = 0.7
 QUESTION_LIMIT = int(os.environ.get("QUESTION_LIMIT", "20"))   # 소속별 질문 수
