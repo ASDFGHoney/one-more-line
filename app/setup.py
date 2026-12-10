@@ -72,6 +72,10 @@ def state() -> dict:
         providers.append({"id": f"sub-{name}", "label": PROVIDER_NAMES.get(name, name),
                           "detail": "AutoRAG에 로그인된 제공자(구독 로그인)", "kind": "subscription",
                           "available": False, "recommended": False, "note": "곧 지원"})
+    cli_ok, cli_note = _cli_ready()                          # 이 맥에 로그인된 Claude Code를 그대로 쓴다
+    providers.append({"id": "cli-claude", "label": "Claude Code 구독 그대로 쓰기",
+                      "detail": "이 맥의 Claude Code 로그인을 그대로 씁니다. 키를 넣지 않습니다. 호출이 느립니다(한 번에 몇 초).",
+                      "kind": "cli", "available": cli_ok, "recommended": False, "note": cli_note})
     servers = local_servers()                                # 이 맥의 로컬 모델 서버를 앱이 스스로 찾는다
     if servers:
         for n, s in enumerate(servers):
@@ -89,6 +93,25 @@ def state() -> dict:
     return {"onboarded": bool(st.get("onboarded")), "providers": providers, "selected": st.get("provider"),
             "models": {"answer": config.MODEL_ANSWER, "judge": config.MODEL_JUDGE, "write": config.MODEL_WRITE},
             "share": tools.share_ready()}
+
+
+_cli: dict = {"at": 0.0, "ok": False, "note": ""}
+
+
+def _cli_ready() -> tuple[bool, str]:
+    """Claude Code CLI가 설치돼 있고 로그인돼 있는지 짧은 호출 한 번으로 본다(결과는 30분 동안 다시 쓴다)."""
+    if time.time() - _cli["at"] < 1800:
+        return _cli["ok"], _cli["note"]
+    if not llm.cli_path():
+        _cli.update(at=time.time(), ok=False, note="이 맥에서 Claude Code를 찾지 못했습니다")
+    else:
+        try:
+            out, _ = llm.cli_chat("한 단어로만 답한다.", "ok 라고만 답하세요.", timeout=20)
+            ok = bool(out.strip())
+        except Exception:
+            ok = False
+        _cli.update(at=time.time(), ok=ok, note="" if ok else "Claude Code 로그인을 확인하지 못했습니다")
+    return _cli["ok"], _cli["note"]
 
 
 LOCAL_SERVERS = (("Ollama", "http://127.0.0.1:11434/v1"), ("LM Studio", "http://127.0.0.1:1234/v1"),
@@ -136,6 +159,10 @@ def choose(pid: str, base_url: str = "", api_key: str = "", model: str = "") -> 
         if not llm.PROVIDER_FILE.exists():
             raise ValueError("저장해 둔 키가 없습니다.")
         llm.use_file()
+    elif pid == "cli-claude":
+        if not llm.cli_path():
+            raise ValueError("이 맥에서 Claude Code를 찾지 못했습니다.")
+        llm.use_cli()
     elif pid in ("custom", "local"):
         base_url, api_key = base_url.strip().rstrip("/"), api_key.strip()
         local = _is_local(base_url)
@@ -159,11 +186,13 @@ def choose(pid: str, base_url: str = "", api_key: str = "", model: str = "") -> 
         if pid in ("custom", "local"):
             llm.forget_provider()
             config.set_models(before)
+        if pid == "cli-claude":
+            llm.reload()
         raise ValueError(f"연결하지 못했습니다({type(e).__name__}). Base URL과 키, 모델 이름과 사용 권한을 확인해 주세요.")
     if not out.strip():
         raise ValueError("모델이 빈 답을 돌려주었습니다. 모델 이름과 권한을 확인해 주세요.")
     save(provider=pid if pid not in ("custom", "local") else "custom-saved")
-    return f"연결됨 · {config.MODEL_JUDGE} 응답 {time.time() - t0:.1f}초"
+    return f"연결됨 · {llm.provider_name()} 응답 {time.time() - t0:.1f}초"
 
 
 def _wombat_sync() -> str:

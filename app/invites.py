@@ -401,7 +401,7 @@ def api_summary(iid: str):
     try:
         text = llm.chat(config.MODEL_JUDGE, _SUMMARY_SYSTEM,
                         "<질문들>\n" + "\n".join(f"{i + 1}. {q[:300]}" for i, q in enumerate(qs[-40:])) + "\n</질문들>",
-                        max_tokens=220, temperature=0.2)
+                        max_tokens=220, temperature=0.2, api_only=True)   # 바깥에서 온 질문은 CLI에 보내지 않는다
     except Exception:
         return {"summary": None, "count": n, "error": "요약을 만들지 못했습니다. 아래 질문 목록은 그대로 볼 수 있습니다."}
     text = " ".join(text.split())[:400]

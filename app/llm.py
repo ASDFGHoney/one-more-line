@@ -1,9 +1,13 @@
-"""LLM 호출(OpenAI 호환: 기본은 Qwen, 로컬 모델 서버도 된다). 도구는 쓰지 않는다. 호출 수를 세어 둔다."""
+"""LLM 호출. 기본은 Qwen(OpenAI 호환)이고 로컬 모델 서버도 된다. 지원자 앱에서는 이 맥에 로그인된
+Claude Code CLI를 도구를 모두 끈 채로 부를 수도 있다(채용 담당자 서버는 CLI를 쓰지 않는다). 호출 수를 세어 둔다."""
 from __future__ import annotations
 
 import json
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 import threading
 import time
 
@@ -28,13 +32,34 @@ STATS: dict[str, dict[str, int]] = {}
 PROVIDER_FILE = config.STATE_DIR / "provider.json"
 
 
+CLI_LABEL = "Claude Code CLI"
+CLI_MODEL = "sonnet"                       # CLI에 넘기는 모델 별칭(환경 변수 CLI_MODEL로 바꿀 수 있다)
+_api_only = False                          # 채용 담당자 서버는 True: 인터넷에서 온 글이 에이전트 CLI에 닿지 않게 한다
+
+
+class ProviderUnavailable(RuntimeError):
+    """쓸 수 있는 제공자가 없다."""
+
+
+def forbid_cli() -> None:
+    """이 프로세스에서는 CLI 제공자를 쓰지 않는다(API 키나 로컬 모델만)."""
+    global _api_only
+    _api_only = True
+
+
+def _chosen() -> str:
+    try:
+        return str(json.loads((config.STATE_DIR / "settings.json").read_text(encoding="utf-8")).get("provider") or "")
+    except Exception:
+        return ""
+
+
 def _initial_mode() -> str:
+    chosen = _chosen()
+    if chosen.startswith("cli-"):
+        return "cli"
     if not PROVIDER_FILE.exists():
         return "env"
-    try:
-        chosen = json.loads((config.STATE_DIR / "settings.json").read_text(encoding="utf-8")).get("provider")
-    except Exception:
-        chosen = None
     return "file" if chosen in ("custom-saved", "local") or not os.environ.get("OPENAI_API_KEY") else "env"
 
 
@@ -61,6 +86,72 @@ def use_file() -> None:
     _client, _mode = None, "file"
 
 
+def use_cli() -> None:
+    global _client, _mode
+    _client, _mode = None, "cli"
+
+
+def reload() -> None:
+    """저장된 선택대로 되돌린다."""
+    global _client, _mode
+    _client, _mode = None, _initial_mode()
+
+
+def _refresh() -> None:
+    global _client, _mode, _stamp
+    stamp = _files_stamp()
+    if _stamp is not None and stamp != _stamp:               # 설정이 바뀌었다 → 고른 제공자를 다시 읽는다
+        _client, _mode = None, _initial_mode()
+    _stamp = stamp
+
+
+def _api_mode() -> str | None:
+    """CLI를 골랐을 때 API로 불러야 하는 호출이 쓸 제공자: 저장해 둔 API·로컬 제공자, 없으면 .env의 키."""
+    if _mode != "cli":
+        return _mode
+    has_env = bool(os.environ.get("OPENAI_API_KEY") and os.environ.get("OPENAI_BASE_URL"))
+    if PROVIDER_FILE.exists() and (config.MODELS_FILE.exists() or not has_env):
+        return "file"
+    return "env" if has_env else None
+
+
+def api_available() -> bool:
+    _refresh()
+    return _api_mode() is not None
+
+
+def provider_name() -> str:
+    """지금 고른 제공자를 화면에 적을 이름."""
+    _refresh()
+    return CLI_LABEL if _mode == "cli" and not _api_only else config.model("judge")
+
+
+def cli_path() -> str | None:
+    return shutil.which("claude")
+
+
+def cli_chat(system: str, user: str, timeout: int = 120) -> tuple[str, str]:
+    """이 맥에 로그인된 Claude Code CLI를 한 번 부른다. 내장 도구·MCP·사용자 설정·세션 저장을 모두 끄고,
+    빈 임시 폴더에서, PATH·HOME 같은 최소 환경만 주어 띄운다(.env의 키는 넘기지 않는다).
+    사용자 글은 표준 입력으로 준다. (답, 실제로 쓴 모델 이름)을 돌려준다."""
+    exe = cli_path()
+    if not exe:
+        raise ProviderUnavailable("Claude Code CLI를 찾지 못했습니다.")
+    model = os.environ.get("CLI_MODEL", "").strip() or CLI_MODEL
+    cmd = [exe, "-p", "--output-format", "json", "--system-prompt", system, "--tools", "", "--strict-mcp-config",
+           "--setting-sources", "", "--no-session-persistence", "--disable-slash-commands", "--model", model]
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "USER", "LANG", "TMPDIR") if k in os.environ}
+    with tempfile.TemporaryDirectory(prefix="oml-cli-") as cwd:
+        p = subprocess.run(cmd, input=user, capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
+    try:
+        d = json.loads(p.stdout)
+    except Exception:
+        d = {}
+    if p.returncode != 0 or d.get("is_error") or not isinstance(d.get("result"), str):
+        raise RuntimeError("Claude Code CLI가 답하지 못했습니다.")
+    return d["result"], next(iter(d.get("modelUsage") or {}), model)
+
+
 def save_provider(base_url: str, api_key: str) -> None:
     tmp = PROVIDER_FILE.with_suffix(".tmp")
     tmp.write_text(json.dumps({"base_url": base_url, "api_key": api_key}), encoding="utf-8")
@@ -77,13 +168,13 @@ def forget_provider() -> None:
 
 
 def client() -> OpenAI:
-    global _client, _mode, _stamp
-    stamp = _files_stamp()
-    if _stamp is not None and stamp != _stamp:               # 설정이 바뀌었다 → 고른 제공자를 다시 읽는다
-        _client, _mode = None, _initial_mode()
-    _stamp = stamp
+    global _client
+    _refresh()
     if _client is None:
-        if _mode == "file":
+        mode = _api_mode()
+        if mode is None:
+            raise ProviderUnavailable("API 키나 로컬 모델 제공자가 없습니다.")
+        if mode == "file":
             d = json.loads(PROVIDER_FILE.read_text(encoding="utf-8"))
             _client = OpenAI(api_key=d.get("api_key") or "local", base_url=d["base_url"], timeout=60, max_retries=1)
         else:
@@ -129,9 +220,19 @@ def _create(model: str, messages: list, max_tokens: int, temperature: float, jso
 
 
 def chat(model: str, system: str, user: str, max_tokens: int = 800, temperature: float = 0.2,
-         json_mode: bool = False) -> str:
-    """한 번 묻고 글을 받는다. 추론은 끈다(느리고 비싸다)."""
+         json_mode: bool = False, api_only: bool = False) -> str:
+    """한 번 묻고 글을 받는다. 추론은 끈다(느리고 비싸다).
+    api_only: 바깥에서 들어온 글을 다루는 호출은 True로 불러 CLI 제공자를 쓰지 않게 한다."""
     t0 = time.time()
+    _refresh()
+    if _mode == "cli" and not (api_only or _api_only):
+        text, used = cli_chat(system, user)
+        with _lock:
+            s = STATS.setdefault(used, {"calls": 0, "in": 0, "out": 0, "ms": 0})
+            s["calls"] += 1
+            s["ms"] += int((time.time() - t0) * 1000)
+        trace.add(CLI_LABEL, f"{trace.take_label(_role_label(model))} claude ({used}) · {time.time() - t0:.1f}초")
+        return text
     r = _create(model, [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 max_tokens, temperature, json_mode)
     with _lock:

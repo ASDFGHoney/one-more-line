@@ -18,6 +18,8 @@ from pydantic import BaseModel
 from . import brand, config, invites, llm, ragview, redact, share, strengths, trace
 from .extract import MAX_TEXT, MAX_UPLOAD, extract_text
 
+llm.forbid_cli()                                            # 이 서버는 도구 없는 API·로컬 모델만 부른다
+
 app = FastAPI(title="One More Line · 채용 담당자 웹", docs_url=None, redoc_url=None, openapi_url=None)
 WEB = config.REPO / "web"
 app.include_router(brand.router)
@@ -45,6 +47,8 @@ def _ip(request: Request) -> str:
 
 
 def _home():
+    if not llm.api_available():
+        raise HTTPException(503, "공개 링크는 API 키나 로컬 모델 제공자가 있어야 답합니다.")
     d = share.load()
     if not d.get("active") or not d.get("rag_id"):
         raise HTTPException(503, "아직 공개된 기록이 없습니다.")

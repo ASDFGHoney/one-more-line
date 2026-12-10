@@ -15,7 +15,7 @@ MAX_CHARS = 2500
 
 def _provider() -> tuple[str, str]:
     """(Base URL, 키). 앱에 저장한 제공자가 있으면 그것을, 없으면 환경 변수를 쓴다."""
-    if llm._mode == "file":
+    if llm._api_mode() == "file":                           # CLI 제공자를 골랐어도 사서는 API 제공자로 돈다
         d = json.loads(llm.PROVIDER_FILE.read_text(encoding="utf-8"))
         return d["base_url"], d["api_key"]
     return os.environ.get("OPENAI_BASE_URL", ""), os.environ.get("OPENAI_API_KEY", "")
