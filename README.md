@@ -16,9 +16,9 @@
 
 | 이야기 속에서 | 실제로는 |
 | --- | --- |
-| 우주 | 내 맥. 기록은 맥을 떠나지 않습니다 |
+| 우주 | 내 맥. 원본 기록은 맥에 그대로 있고, 판정과 문장 작성에 쓰는 조각만 가린 뒤 Qwen으로 보냅니다 |
 | 우주먼지 | 코딩 에이전트 세션 1,531개·19,033턴, 브라우저 기록, GitHub 활동, 메일 (만든 사람의 맥 기준) |
-| 탐색 | **AutoRAG Agent**: `wombat`·`github`·`mailcrawl`·`nogon` 데이터 소스, AutoRAG Lite 검색, 사서 |
+| 탐색 | **AutoRAG Agent**: 폴더 색인과 `wombat`·`github`·`mailcrawl` 데이터 소스, AutoRAG Lite 검색, 사서 |
 | 빚기 | **Qwen**: `qwen3.8-flash`가 근거를 판정하고 `qwen4-max`가 문장을 씁니다 |
 | 별 | 당신의 이력서. 덧붙는 문장마다 근거 장면이 달립니다 |
 
@@ -30,7 +30,7 @@
 
 신입 개발자의 이력서에는 결과만 있습니다. 해커톤 본선 진출, 프로젝트 완성, 강의 수료. 그 결과를 만든 과정은 어디에도 적히지 않습니다. 그런데 그 과정은 사라지지 않았습니다. AI 코딩 에이전트와 나눈 대화 수천 턴, 찾아 읽은 문서, 열어 본 영상이 내 맥에 그대로 쌓여 있습니다. 쌓이는 줄도 몰랐고, 이력이 된다고 생각해 본 적도 없을 뿐입니다.
 
-One More Line은 그 기록을 찾아 이미 쓴 이력서에 붙입니다.
+AutoRAG Agent는 코딩 에이전트 세션, 브라우저 기록, GitHub, 메일, 폴더 속 문서를 한 번에 찾을 수 있게 이어 줍니다. One More Line은 그 연결을 찾는 데서 끝내지 않고 이력의 근거로 씁니다. 기록을 찾아 이미 쓴 이력서에 붙입니다.
 
 - **한 줄 더:** 기록에서 내가 놓친 장면을 찾아 이력서에 없던 줄을 제안합니다.
 - **결과에 디테일을:** 이미 적은 결과 한 줄에, 그 결과를 만든 과정의 디테일을 붙입니다.
@@ -71,23 +71,30 @@ One More Line은 그 기록을 찾아 이미 쓴 이력서에 붙입니다.
 
 ```
 지원자 맥
-  코딩 세션 · 브라우저 · GitHub · 메일
+  코딩 세션 · 브라우저 · 문서 파일 · GitHub · 메일
     → 고르기 → 가림 → 증거 폴더(.md) → 필터된 RAG (별도 AUTORAG_HOME)
         ├─▶ 사서(autorag search) + 근거 판정 → 이력서 위 수정 제안
         └─▶ 채용 담당자: 질문 → AutoRAG Lite 검색 + 도구 없는 Qwen 답변 → 출처 달린 답
 ```
 
+설계는 AutoRAG Agent의 방식을 그대로 따릅니다.
+
+- **기록을 한곳으로 옮기지 않습니다.** 중앙 DB로 복사하지 않고 출처마다 AutoRAG 색인을 두고 한 질문으로 함께 찾습니다. 공개하기로 한 부분만 별도 `AUTORAG_HOME`으로 나눕니다.
+- **빠르게 답하고, 꼼꼼히 검증합니다.** 채용 담당자 쪽은 모델 없는 Lite 검색으로 먼저 답합니다. 지원자 쪽은 사서가 깊이 찾은 뒤 Qwen이 문장마다 근거를 판정합니다.
+
 ### AutoRAG Agent를 쓴 곳
+
+예전 AutoRAG(1.0, RAG 파이프라인 최적화 도구)가 아니라 **AutoRAG Agent**(`@autorag/librarian` 2.17.2, `autorag` CLI)를 서비스가 실행 중에 직접 부릅니다.
+
 
 | 기능 | 어디에 |
 | --- | --- |
-| `wombat` 데이터 소스 | 맥에 쌓인 코딩 에이전트 세션(Claude Code, Codex 등)을 읽고 검색 |
-| `github` 데이터 소스 | 본인 공개 저장소의 이슈·PR 색인 |
-| `mailcrawl` 데이터 소스 | 수료·대회 메일 사본을 지원자 쪽에서 색인 |
-| `nogon` 데이터 소스 | 허용한 공식 문서 도메인의 방문 쪽만 색인 |
+| `wombat` 카탈로그 | 맥에 쌓인 코딩 에이전트 세션(Claude Code, Codex 등)의 목록과 대화. wombat이 만든 카탈로그를 읽기 전용으로 읽음 |
+| `github` 데이터 소스 | 본인 공개 저장소의 이슈·PR을 전용 홈에 연결해 `autorag lite refresh`로 색인. 화면의 사실 카드는 `gh` CLI로 따로 만듦 |
+| `mailcrawl` 데이터 소스 | 수료·대회 메일을 전용 홈에 연결해 `autorag lite refresh`로 색인. 화면의 사실 카드는 메일 파일을 읽어 따로 만듦 |
+| 폴더 색인 (`autorag lite init --search-paths`, `autorag lite refresh --method parsed`) | 문서·데스크톱·다운로드 폴더의 PDF·PPT·엑셀·한글·글 파일을 AutoRAG 파서로 읽음. 직접 짠 파서 없음 |
 | AutoRAG Lite (`autorag lite init / refresh / retrieve`) | 필터된 RAG 색인, 채용 담당자 질문 검색. 모델도 도구도 없는 경로 |
 | 사서 (`autorag search`) | 지원자 앱의 "깊이 찾기". 같은 필터된 RAG를 읽고 조사 |
-| 사서의 판정 모델 (`jev.backend: "sllm"`) | 사서 안의 판정을 Qwen 소형 모델로 구성 |
 | RAG마다 별도 `AUTORAG_HOME` | 공개 범위를 폴더 단위로 물리적으로 분리 |
 
 ### Qwen 모델별 역할
@@ -129,7 +136,7 @@ macOS에서 만들고 확인했습니다.
 - Node.js 24 이상과 [AutoRAG Agent](https://github.com/Marker-Inc-Korea/AutoRAG): `npm install -g @autorag/librarian`
 - `wombat` (코딩 에이전트 세션 색인)
 - `cloudflared` (공개 링크): `brew install cloudflared`
-- `gh` (GitHub 연결, 선택), `@nomadamas/mailcrawl` (메일 연결, 선택), `nogon` (브라우저 문서 색인, 선택)
+- `gh` (GitHub 연결, 선택), `@nomadamas/mailcrawl` (메일 연결, 선택)
 - Qwen API 키 (OpenAI 호환 엔드포인트)
 
 ### 실행
