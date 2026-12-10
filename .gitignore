@@ -10,3 +10,9 @@ __pycache__/
 # AutoRAG trial outputs (summary.csv, vectordb.yaml contain API keys in plain text)
 runs*/
 dist/
+
+# 로컬 전용
+video/out/
+scratchpad/
+vendor/
+build/
