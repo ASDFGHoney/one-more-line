@@ -28,14 +28,18 @@ CONTENT_WORDS = ("이력서", "경력기술서", "resume", "curriculum vitae")
 SECTION_WORDS = ("학력", "경력", "프로젝트", "기술", "수상", "자격", "education", "experience", "projects", "skills")
 SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "__pycache__", "Library", "site-packages", "dist", "build"}
 PERMISSION_NOTE = "이 폴더를 읽을 권한이 없습니다. 시스템 설정 > 개인정보 보호 및 보안 > 파일 및 폴더에서 허용할 수 있습니다."
-_KORDOC = Path("/opt/homebrew/lib/node_modules/@autorag/librarian/node_modules/kordoc/dist/cli.js")
 
 
 def _kordoc() -> list[str] | None:
-    """AutoRAG 사서에 들어 있는 문서 파서(kordoc). 없으면 None."""
+    """AutoRAG Agent CLI 묶음에 들어 있는 문서 파서(kordoc). 없으면 None."""
     node = shutil.which("node")
-    if node and _KORDOC.is_file():
-        return [node, str(_KORDOC)]
+    try:                                                     # 설치된 CLI의 실제 위치에서 묶음 폴더를 찾는다
+        pkg = next(d for d in Path(os.path.realpath(config.AUTORAG_BIN)).parents if d.name == "librarian")
+    except StopIteration:
+        return None
+    cli = pkg / "node_modules" / "kordoc" / "dist" / "cli.js"
+    if node and cli.is_file():
+        return [node, str(cli)]
     return None
 
 

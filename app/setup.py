@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import time
 
-from . import catalog, config, llm, sources
+from . import catalog, config, llm, sources, tools
 
 SETTINGS = config.STATE_DIR / "settings.json"
 PROVIDER_NAMES = {"anthropic": "Claude (Anthropic)", "openai": "OpenAI", "openai-codex": "ChatGPT (Codex 로그인)",
@@ -72,8 +73,10 @@ def state() -> dict:
                           "available": False, "recommended": False, "note": "곧 지원"})
     providers.append({"id": "custom", "label": "API 키 직접 넣기", "detail": "Qwen·OpenAI 호환 Base URL과 키",
                       "kind": "custom", "available": True, "recommended": not providers, "note": ""})
+    tools.ensure_cloudflared()                               # 링크 공개 준비: 없으면 뒤에서 받아 둔다
     return {"onboarded": bool(st.get("onboarded")), "providers": providers, "selected": st.get("provider"),
-            "models": {"answer": config.MODEL_ANSWER, "judge": config.MODEL_JUDGE, "write": config.MODEL_WRITE}}
+            "models": {"answer": config.MODEL_ANSWER, "judge": config.MODEL_JUDGE, "write": config.MODEL_WRITE},
+            "share": tools.share_ready()}
 
 
 def choose(pid: str, base_url: str = "", api_key: str = "") -> str:
@@ -107,18 +110,43 @@ def choose(pid: str, base_url: str = "", api_key: str = "") -> str:
     return f"연결됨 · {config.MODEL_JUDGE} 응답 {time.time() - t0:.1f}초"
 
 
+def _wombat_sync() -> str:
+    """세션 카탈로그가 아직 없을 때만 앱이 `wombat sync`를 한 번 돌린다. 이미 있는 카탈로그는 건드리지 않는다."""
+    exe = shutil.which("wombat")
+    if not exe:
+        return "missing"
+    if config.WOMBAT_CATALOG.exists():
+        return "exists"
+    try:
+        p = subprocess.run([exe, "--data-dir", str(config.WOMBAT_CATALOG.parent), "sync"],
+                           capture_output=True, text=True, timeout=900)
+        return "ok" if p.returncode == 0 else "failed"
+    except (subprocess.TimeoutExpired, OSError):
+        return "failed"
+
+
+_SYNC_NOTE = {
+    "missing": "세션을 모으는 도구(wombat)를 찾지 못해 이 출처는 건너뜁니다.",
+    "failed": "세션을 모으다 멈췄습니다. 앱을 다시 열면 처음부터 다시 모읍니다.",
+}
+
+
 def scan(source: str) -> dict:
     """출처 하나를 찾는다. 이미 모아 둔 것이 있으면 다시 만들지 않고 읽는다. 숫자는 실제 값이다."""
     if source == "sessions":
         catalog._cache["mtime"] = None                      # 카탈로그를 실제로 다시 읽는다
-        all_s = catalog.sessions()
+        all_s, synced = catalog.sessions(), ""
+        if not all_s:                                       # 처음이면 앱이 세션을 모은다
+            synced = _wombat_sync()
+            catalog._cache["mtime"] = None
+            all_s = catalog.sessions()
         ov = catalog.overview()["total"]
         turns = sum(s["turns"] for s in all_s.values())
         return {"id": "sessions", "label": config.SOURCE_LABELS["sessions"], "role": "몰랐던 기록",
                 "found": bool(all_s), "big": f"세션 {ov['sessions']:,}개",
                 "sub": f"대화 {turns:,}턴 · {ov['date_from']} ~ {ov['date_to'][5:]} · 에이전트 {ov['agents']}종",
                 "badge": config.GRADE_BADGES["C"], "needs_connect": not all_s,
-                "detail": "" if all_s else "wombat 카탈로그를 찾지 못했습니다. `wombat sync`를 먼저 실행해 주세요."}
+                "detail": "" if all_s else _SYNC_NOTE.get(synced, "이 맥에서 코딩 에이전트 세션을 찾지 못했습니다.")}
     if source not in sources.OTHER:
         raise ValueError("알 수 없는 출처입니다.")
     if source == "files":
