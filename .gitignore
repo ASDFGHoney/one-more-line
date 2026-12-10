@@ -6,3 +6,7 @@ node_modules/
 .venv/
 __pycache__/
 *.pyc
+
+# AutoRAG trial outputs (summary.csv, vectordb.yaml contain API keys in plain text)
+runs*/
+dist/

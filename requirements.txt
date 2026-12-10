@@ -1,0 +1,10 @@
+fastapi>=0.115
+uvicorn>=0.30
+openai>=1.50
+python-dotenv>=1.0
+pypdf>=5.0
+python-multipart>=0.0.9
+dkimpy>=1.1
+dnspython>=2.6
+# 선택: 맥 앱(.app) 창 셸용. scripts/make_app.sh를 쓸 때만 필요합니다.
+pywebview>=5.0
