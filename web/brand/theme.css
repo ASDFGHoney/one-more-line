@@ -75,6 +75,7 @@
   --oml-paper-line: rgba(36, 39, 46, .13);
   --oml-paper-add: #36508A;               /* 더해질 문장의 글자색 (종이 위 6:1) */
   --oml-paper-add-bg: rgba(54, 80, 138, .09);
+  --oml-wire: #4A68AD;                    /* 문장과 제안 카드를 잇는 선. 종이 위 4.3:1, 어두운 바탕 위 3:1 이상 */
   --oml-paper-del: #7C828E;
 
   /* 근거 판정 기준선 */
@@ -1012,7 +1013,9 @@
     --_fold: translateX(-28px) scale(.96, .5);
     position: absolute;
     z-index: 2;
-    /* --_shift: 레일에서 앞 카드와 겹칠 때 화면이 넣는 아래로 민 거리 */
+    /* --_shift: 레일에서 다른 카드와 겹칠 때 화면이 넣는 민 거리(양수 = 문장보다 아래, 음수 = 위)
+       --_lane: 꺾은선의 세로 구간이 카드 왼쪽에서 떨어진 거리(선마다 달리 주어 겹치지 않게 한다) */
+    --_wire-w: 1.5px;
     top: calc(-10px + var(--_shift, 0px));
     left: calc(100% + var(--_pad) + var(--_gap));
     width: var(--_rail);
@@ -1022,24 +1025,26 @@
   .oml-suggest-card::before {
     left: auto;
     right: 100%;
-    top: calc(24px - var(--_shift, 0px));
-    width: calc(var(--_pad) + var(--_gap));
-    height: calc(var(--_shift, 0px) + 1px);
-    /* 줄 끝에서 가로로 나와, 밀린 만큼 세로로 내려가 카드에 닿는 꺾은선(밀리지 않으면 가로 한 줄) */
+    top: calc(24px - max(var(--_shift, 0px), 0px));
+    /* 문장 끝 글자에 닿지 않게 글 칸 오른쪽 끝에서 8px 떨어진 곳에서 시작한다 */
+    width: calc(var(--_pad) + var(--_gap) - 8px);
+    height: calc(max(var(--_shift, 0px), -1 * var(--_shift, 0px)) + var(--_wire-w));
+    /* 줄 끝에서 가로로 나와, 밀린 만큼 세로로 내려가 카드 테두리에 닿는 꺾은선(밀리지 않으면 가로 한 줄).
+       종이 위와 어두운 바탕 위를 모두 지나므로 양쪽에서 보이는 한 가지 색(--oml-wire)으로 그린다. */
     background:
-      linear-gradient(var(--oml-line-3), var(--oml-line-3)) left top / calc(100% - 11px) 1px no-repeat,
-      linear-gradient(var(--oml-line-3), var(--oml-line-3)) right 10px top / 1px 100% no-repeat,
-      linear-gradient(var(--oml-line-3), var(--oml-line-3)) right bottom / 10px 1px no-repeat;
+      linear-gradient(var(--oml-wire), var(--oml-wire)) left max(-1 * var(--_shift, 0px), 0px) / calc(100% - var(--_lane, 8px)) var(--_wire-w) no-repeat,
+      linear-gradient(var(--oml-wire), var(--oml-wire)) right var(--_lane, 8px) top / var(--_wire-w) 100% no-repeat,
+      linear-gradient(var(--oml-wire), var(--oml-wire)) right max(var(--_shift, 0px), 0px) / calc(var(--_lane, 8px) + var(--_wire-w)) var(--_wire-w) no-repeat;
   }
   .oml-suggest-card::after {
     content: "";
     position: absolute;
-    top: calc(22px - var(--_shift, 0px));
-    left: calc(-1 * (var(--_pad) + var(--_gap)) - 2px);
-    width: 5px;
-    height: 5px;
+    top: calc(21.75px - var(--_shift, 0px));
+    left: calc(-1 * (var(--_pad) + var(--_gap)) + 5px);
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    background: var(--oml-paper-add);
+    background: var(--oml-wire);
   }
 }
 

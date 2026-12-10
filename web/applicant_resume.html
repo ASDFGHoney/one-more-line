@@ -65,6 +65,17 @@ button{font:inherit}
 .oml-line:hover .rs-more:disabled{opacity:.4}
 @media (hover:none){.oml-line .rs-more{opacity:1}}
 .oml-sheet[data-view="final"] .rs-more,.oml-sheet[data-view="final"] .rs-notes{display:none}
+/* 쌍 강조(레일이 열린 넓은 틀에서만): 제안이 달린 줄이나 그 카드에 올리거나(:hover), 포커스가 가거나, 눌러 고정하면(.is-picked)
+   그 줄의 바탕·카드 테두리·잇는 선만 또렷해지고 나머지 카드와 선은 옅어진다. 크기와 그림자는 바꾸지 않는다. */
+@container oml-review (min-width:1080px){
+  [data-surface] .oml-sheet .oml-line[data-state="proposed"]{border-radius:3px;transition:background-color 140ms var(--oml-ease)}
+  [data-surface] .oml-sheet .oml-line[data-state="proposed"] .oml-suggest-card{transition:border-color 140ms var(--oml-ease),filter 140ms var(--oml-ease)}
+  [data-surface] .oml-sheet .oml-line[data-state="proposed"]:is(:hover,:focus-within,.is-picked){background-color:color-mix(in srgb,var(--oml-paper-add) 8%,transparent)}
+  [data-surface] .oml-sheet .oml-line[data-state="proposed"]:is(:hover,:focus-within,.is-picked) .oml-add{background-color:color-mix(in srgb,var(--oml-paper-add) 20%,transparent)}
+  [data-surface] .oml-sheet .oml-line[data-state="proposed"]:is(:hover,:focus-within,.is-picked) .oml-suggest-card{--_wire-w:2px;border-color:var(--oml-wire)}
+  [data-surface] .oml-sheet:has(.oml-line[data-state="proposed"]:is(:hover,:focus-within,.is-picked)) .oml-line[data-state="proposed"]:not(:hover):not(:focus-within):not(.is-picked) .oml-suggest-card{filter:opacity(.45)}
+  [data-surface] .oml-sheet .oml-line[data-state="proposed"] .oml-suggest-card.is-away{visibility:hidden}
+}
 .oml-sheet[data-view="final"] .oml-line.is-private svg{display:none}
 /* 받은 줄이 있는 줄에 제안이 또 있어도 받은 구절은 받은 모양을 지킨다 */
 [data-surface] .oml-sheet .oml-add.is-accepted{color:var(--oml-paper-ink);background-color:transparent;background-image:none;animation:none;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,var(--oml-paper-add) 38%,transparent)}
@@ -622,26 +633,149 @@ function renderSheet(stage){
 }
 
 // ---------- 오른쪽 레일 배치 ----------
-// 레일에서 카드가 서로 겹칠 자리면 그 카드를 레일 안에서 아래로 민다(--_shift). 종이의 글은 가리지 않는다.
-function layoutRail(){
+// 레일에서 카드가 서로 겹칠 자리면 그 카드를 레일 안에서 민다(--_shift, 음수면 위로). 종이의 글은 가리지 않는다.
+// 포커스된 쌍(줄에 머물렀거나 눌러 고른 쌍)이 있으면 그 카드를 제 문장 높이에 먼저 놓고, 위 카드는 위로 아래 카드는 아래로 민다.
+// 위로 밀다 레일 맨 위를 넘는 카드는 포커스가 풀릴 때까지 감춘다(.is-away).
+var RAIL = { hover: null, picked: null, anim: 0, snap: 0, bring: 0, lockUntil: 0, cand: null, zone: '', dwell: 0, clear: 0, x: -1, y: -1, down: false };
+function railLive(li){ return li && document.contains(li) && li.getAttribute('data-state') === 'proposed' ? li : null; }
+function reducedMotion(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function setShift(c, v){
+  c._shift = v;
+  if (Math.abs(v) < 0.5) c.style.removeProperty('--_shift'); else c.style.setProperty('--_shift', v.toFixed(1) + 'px');
+}
+function layoutRail(animate){
   var rv = document.querySelector('.oml-review');
   if (!rv) return;
   var sheet = rv.querySelector('.oml-sheet');
-  var cards = rv.querySelectorAll('.oml-line[data-state="proposed"] .oml-suggest-card');
-  Array.prototype.forEach.call(cards, function(c){ c.style.removeProperty('--_shift'); });
-  if (sheet) sheet.style.marginBottom = '';
-  if (!sheet || sheet.getAttribute('data-view') === 'final' || rv.clientWidth < 1080) return;
-  var base = sheet.getBoundingClientRect().top, lastBottom = -1e9;
-  Array.prototype.forEach.call(cards, function(c){
-    var top = c.parentNode.getBoundingClientRect().top - base - 10;
-    var shift = Math.max(0, Math.ceil(lastBottom + 12 - top));
-    if (shift) c.style.setProperty('--_shift', shift + 'px');
-    lastBottom = top + shift + c.offsetHeight;
+  var cards = Array.prototype.slice.call(rv.querySelectorAll('.oml-line[data-state="proposed"] .oml-suggest-card'));
+  if (RAIL.anim) { cancelAnimationFrame(RAIL.anim); RAIL.anim = 0; }
+  clearTimeout(RAIL.snap);
+  if (!sheet || sheet.getAttribute('data-view') === 'final' || rv.clientWidth < 1080) {
+    cards.forEach(function(c){ c._shift = 0; c.style.removeProperty('--_shift'); c.style.removeProperty('--_lane'); c.classList.remove('is-away'); });
+    if (sheet) sheet.style.marginBottom = '';
+    return;
+  }
+  RAIL.hover = railLive(RAIL.hover); RAIL.picked = railLive(RAIL.picked);
+  var focusLi = RAIL.hover || RAIL.picked;
+  var base = sheet.getBoundingClientRect().top, n = cards.length, i;
+  var nat = cards.map(function(c){ return c.parentNode.getBoundingClientRect().top - base - 10; });
+  var hgt = cards.map(function(c){ return c.offsetHeight; });
+  // 기본 배치: 위에서부터, 겹치면 아래로
+  var def = [], lastBottom = -1e9;
+  for (i = 0; i < n; i++) { def[i] = Math.max(nat[i], lastBottom + 12); lastBottom = def[i] + hgt[i]; }
+  var top = def.slice(), f = -1;
+  for (i = 0; i < n; i++) if (cards[i].parentNode === focusLi) f = i;
+  if (f >= 0) {
+    top[f] = nat[f];
+    for (i = f - 1; i >= 0; i--) top[i] = Math.min(def[i], top[i + 1] - 12 - hgt[i]);
+    for (i = f + 1; i < n; i++) top[i] = Math.max(nat[i], top[i - 1] + hgt[i - 1] + 12);
+  }
+  var shift = top.map(function(t, k){ var v = Math.round(t - nat[k]); return Math.abs(v) < 1 ? 0 : v; });
+  // 통로(--_lane): 세로 구간이 같은 높이를 지나는 선끼리는 통로를 달리 준다. 아래로 꺾인 선은 뒤 카드일수록 왼쪽,
+  // 위로 꺾인 선은 앞 카드일수록 왼쪽 통로를 쓰면(카드 순서 = 문장 순서) 선이 겹치거나 엇갈리지 않는다.
+  var gap = parseFloat(getComputedStyle(rv).getPropertyValue('--_gap')) || 28, lane = [], runs = [];
+  for (i = 0; i < n; i++) if (shift[i] > 0) {
+    var l = 0; runs.forEach(function(r){ if (r.end > nat[i] + 20 && r.lane >= l) l = r.lane + 1; });
+    runs.push({ end: top[i] + 28, lane: l }); lane[i] = l;
+  }
+  runs = [];
+  for (i = n - 1; i >= 0; i--) if (shift[i] < 0) {
+    var u = 0; runs.forEach(function(r){ if (r.start < nat[i] + 28 && r.lane >= u) u = r.lane + 1; });
+    runs.push({ start: top[i] + 20, lane: u }); lane[i] = u;
+  }
+  cards.forEach(function(c, k){
+    // 포커스 카드는 늘 제 문장 옆에 둔다. 그 때문에 레일 맨 위를 넘게 된 위쪽 카드는 포커스가 풀릴 때까지 잠깐 감춘다.
+    c.classList.toggle('is-away', f >= 0 && k < f && top[k] < 0);
+    if (lane[k] == null) { c.style.removeProperty('--_lane'); return; }
+    var off = 8 + lane[k] * 6; if (off > gap - 6) off += 10;   // 종이 가장자리 위에는 세로선을 두지 않는다
+    c.style.setProperty('--_lane', off + 'px');
   });
-  // 밀린 카드가 종이 아래로 내려가면 그만큼 아래 여백을 둔다.
+  // 밀린 카드가 종이 아래로 내려가면 그만큼 아래 여백을 둔다(포커스 배치는 기본 배치보다 내려가지 않으므로 기본 배치로 잰다).
   var over = Math.ceil(lastBottom - sheet.offsetHeight);
-  if (over > 0) sheet.style.marginBottom = over + 'px';
+  sheet.style.marginBottom = over > 0 ? over + 'px' : '';
+  // 자리 옮기기: 포커스가 바뀌어 부른 때만 미끄러지고(선은 같은 값으로 매 프레임 따라간다), 그 밖에는 바로 놓는다.
+  var from = cards.map(function(c){ return c._shift || 0; });
+  var moved = from.some(function(v, k){ return Math.abs(v - shift[k]) >= 1; });
+  if (!animate || !moved || reducedMotion()) { cards.forEach(function(c, k){ setShift(c, shift[k]); }); return; }
+  var t0 = performance.now();
+  // 창이 가려져 프레임이 돌지 않아도 카드가 중간에 멈춰 있지 않게, 잠시 뒤에는 끝 자리에 바로 놓는다.
+  RAIL.snap = setTimeout(function(){
+    if (RAIL.anim) { cancelAnimationFrame(RAIL.anim); RAIL.anim = 0; }
+    cards.forEach(function(c, j){ setShift(c, shift[j]); });
+  }, 450);
+  (function step(now){
+    var k = Math.min(1, Math.max(0, (now - t0) / 200)), e = 1 - Math.pow(1 - k, 3);
+    cards.forEach(function(c, j){ setShift(c, k >= 1 ? shift[j] : from[j] + (shift[j] - from[j]) * e); });
+    RAIL.anim = k < 1 ? requestAnimationFrame(step) : 0;
+  })(t0);
 }
+function railOpen(){
+  var rv = document.querySelector('.oml-review'), sheet = rv && rv.querySelector('.oml-sheet');
+  return !!(sheet && sheet.getAttribute('data-view') !== 'final' && rv.clientWidth >= 1080);
+}
+function railBusy(){ return !!RAIL.anim || Date.now() < RAIL.lockUntil || RAIL.down; }
+function lineSeen(li){ var r = li.getBoundingClientRect(); return r.top >= 56 && r.bottom <= window.innerHeight - 24; }
+// 문장이 화면 밖이면 화면 세로 가운데로 부드럽게 데려온다. 스크롤하는 동안에는 올림으로 포커스가 바뀌지 않게 잠근다.
+function bringLine(li){
+  if (lineSeen(li)) return;
+  RAIL.lockUntil = Date.now() + (reducedMotion() ? 120 : 650);
+  try { li.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' }); } catch (e) { li.scrollIntoView(); }
+  // 부드러운 스크롤이 돌지 않은 때(창이 가려진 때 등)에는 바로 데려온다.
+  clearTimeout(RAIL.bring);
+  RAIL.bring = setTimeout(function(){ if (railLive(li) && (RAIL.hover === li || RAIL.picked === li) && !lineSeen(li)) li.scrollIntoView({ block: 'center' }); }, 900);
+}
+function railFocus(li, scroll){
+  if (!railOpen()) return;
+  RAIL.hover = li;
+  if (li && scroll) bringLine(li);
+  layoutRail(true);
+}
+// 쌍 고정: 제안이 달린 줄이나 그 카드를 누르면 강조와 자리를 붙잡아 두고, 다른 곳을 누르거나 Esc 로 푼다(표시만 바꾼다).
+function pickPair(li){
+  Array.prototype.forEach.call(document.querySelectorAll('.oml-line.is-picked'), function(x){ if (x !== li) x.classList.remove('is-picked'); });
+  if (li) li.classList.add('is-picked');
+  RAIL.picked = li || null; RAIL.hover = null;
+  clearTimeout(RAIL.dwell); clearTimeout(RAIL.clear); RAIL.cand = li || null;
+  if (!railOpen()) return;
+  if (li) bringLine(li);
+  layoutRail(true);
+}
+document.addEventListener('click', function(e){
+  var t = e.target && e.target.closest ? e.target : null;
+  // 카드 안의 단추·입력·펼침을 누를 때는 고른 상태와 자리를 바꾸지 않는다(누르는 도중에 카드가 움직이면 안 된다).
+  if (t && t.closest('.oml-suggest-card') && t.closest('button, a, summary, input, textarea, select, label, [contenteditable="true"]')) return;
+  pickPair(t ? t.closest('.oml-line[data-state="proposed"]') : null);
+});
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') pickPair(null); });
+// 올림: 포인터가 실제로 움직였을 때만 본다(스크롤이나 카드 이동으로 포인터 밑이 바뀐 것은 올림으로 치지 않는다).
+// 120ms 머문 뒤에 포커스로 치고, 카드가 움직이거나 스크롤하는 동안에는 미룬다.
+function railDwell(){
+  var li = railLive(RAIL.cand);
+  if (!li || !railOpen()) return;
+  if (railBusy()) { RAIL.dwell = setTimeout(railDwell, 120); return; }
+  if (RAIL.zone === 'line') { if (RAIL.hover !== li) railFocus(li, false); }
+  else if (!lineSeen(li)) railFocus(li, true);            // 카드에 올렸는데 문장이 화면 밖일 때만 움직인다
+}
+document.addEventListener('mousedown', function(){ RAIL.down = true; clearTimeout(RAIL.dwell); });
+document.addEventListener('mouseup', function(){ RAIL.down = false; });
+document.addEventListener('mousemove', function(e){
+  if (Math.abs(e.clientX - RAIL.x) < 2 && Math.abs(e.clientY - RAIL.y) < 2) return;
+  RAIL.x = e.clientX; RAIL.y = e.clientY;
+  var t = e.target && e.target.closest ? e.target : null;
+  var li = t ? t.closest('.oml-line[data-state="proposed"]') : null;
+  var zone = li && t.closest('.oml-suggest-card') ? 'card' : 'line';
+  if (li) {
+    clearTimeout(RAIL.clear); RAIL.clear = 0;
+    if (li !== RAIL.cand || zone !== RAIL.zone) { RAIL.cand = li; RAIL.zone = zone; clearTimeout(RAIL.dwell); RAIL.dwell = setTimeout(railDwell, 120); }
+  } else {
+    RAIL.cand = null; clearTimeout(RAIL.dwell);
+    // 줄에서 카드로 건너가는 동안 카드가 달아나지 않게, 벗어난 뒤 잠깐 기다렸다가 올림 포커스를 푼다.
+    if (RAIL.hover && !RAIL.clear) RAIL.clear = setTimeout(function wait(){
+      if (railBusy()) { RAIL.clear = setTimeout(wait, 150); return; }
+      RAIL.clear = 0; if (RAIL.hover) { RAIL.hover = null; layoutRail(true); }
+    }, 600);
+  }
+}, { passive: true });
 var layoutQueued = false;
 function queueLayout(){
   if (layoutQueued) return; layoutQueued = true;
