@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="ko" data-surface="applicant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One More Line · 데이터와 공개 필터</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* 이 화면의 배치와 색은 모두 theme.css의 --oml-* 토큰만 쓴다. */
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+input[type=checkbox]{accent-color:var(--oml-accent);width:16px;height:16px;margin:0;flex:none}
+
+.shell{display:flex;flex-wrap:wrap;min-height:100vh}
+.appnav{flex:1 1 232px;max-width:232px;background:var(--oml-bg-0);border-right:1px solid var(--oml-line-1);padding:24px 14px;display:flex;flex-direction:column;gap:24px;position:sticky;top:0;align-self:flex-start;height:100vh;overflow:auto}
+.appnav .brand{display:flex;flex-direction:column;gap:2px;padding:0 8px}
+.appnav .brand small{font-size:var(--oml-fs-xs);color:var(--oml-text-3)}
+.navgroup{display:flex;flex-direction:column;gap:4px}
+.navlink{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:var(--oml-r-2);color:var(--oml-text-2);text-decoration:none}
+.navlink:hover{background:var(--oml-surface-2);color:var(--oml-text-1)}
+.navlink[aria-current=page]{background:var(--oml-accent-dim);color:var(--oml-text-1);font-weight:500;box-shadow:inset 2px 0 0 var(--oml-accent)}
+.raglist{display:flex;flex-direction:column;gap:6px}
+.ragbox{display:flex;flex-direction:column;gap:8px;padding:0 8px}
+.rag-item{padding:10px 12px;border-radius:var(--oml-r-2);border:1px solid var(--oml-line-1);cursor:pointer;color:var(--oml-text-2);background:transparent;text-align:left;font:inherit;width:100%}
+.rag-item:hover{border-color:var(--oml-line-2);background:var(--oml-surface-1)}
+.rag-item.on{border-color:var(--oml-line-3);background:var(--oml-accent-dim);color:var(--oml-text-1)}
+.navsub{font-size:var(--oml-fs-xs);color:var(--oml-text-3);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.rag-item.on .navsub{color:var(--oml-text-2)}
+.nav-set{display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:var(--oml-r-2);color:var(--oml-text-3);text-decoration:none;font-size:var(--oml-fs-sm)}
+.nav-set:hover{color:var(--oml-text-1)}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:0 7px;border-radius:var(--oml-r-pill);font-size:var(--oml-fs-micro);line-height:18px;border:1px solid var(--oml-line-2);color:var(--oml-text-2)}
+.tag svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2}
+
+.main{flex:1 1 560px;min-width:0;padding:28px 32px 48px;display:flex;flex-direction:column;gap:20px}
+
+/* 규모 띠: 이 화면의 주인공. 빛은 여기에만 둔다 */
+.scale{display:flex;flex-direction:column;gap:14px;padding:28px 32px 20px;box-shadow:var(--oml-glow-2);background:linear-gradient(180deg,var(--oml-surface-3),var(--oml-surface-1) 140px);border-color:var(--oml-line-2)}
+.scale-h{margin:0;font-family:var(--oml-font-display);font-weight:400;font-size:var(--oml-fs-2xl);line-height:1.2;letter-spacing:-.005em;color:var(--oml-text-1);text-wrap:balance}
+.scale .oml-horizon{margin:6px 0 2px}
+.scale .oml-row{padding:18px 4px}
+.scale .oml-row:last-child{border-bottom:0}
+.scale .oml-row__big{color:var(--oml-text-2);font-family:var(--oml-font-display);font-weight:400;font-size:var(--oml-fs-xl)}
+.scale .oml-row[data-main] .oml-row__big{color:var(--oml-text-1);font-size:var(--oml-fs-2xl)}
+.scale .oml-row[data-main] .oml-row__role{color:var(--oml-accent)}
+.scale .oml-row .oml-row__sub{font-size:var(--oml-fs-sm)}
+.scale-badges{grid-area:badge;justify-self:end;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+@media (min-width:1200px){
+  .scale .oml-row{grid-template-columns:minmax(150px,220px) minmax(240px,320px) minmax(0,1fr) auto}
+}
+.scale-note{margin:0;font-size:var(--oml-fs-sm);color:var(--oml-text-3);max-width:70ch}
+
+.pagehead{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.pagehead h1{margin:2px 0 0;font-size:var(--oml-fs-xl);line-height:1.3;font-family:var(--oml-font-display);font-weight:400;color:var(--oml-text-1)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.reason{font-size:var(--oml-fs-xs);color:var(--oml-text-3);flex-basis:100%;text-align:right}
+.oml-btn.live{color:var(--oml-ok);border-color:var(--oml-ok);background:var(--oml-ok-dim)}
+
+.stack{display:flex;flex-direction:column;gap:8px}
+.strip{display:flex;flex-direction:column;gap:6px;padding:10px 16px}
+.strip-t{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;font-size:var(--oml-fs-sm)}
+.bar{height:4px;border-radius:2px;overflow:hidden;background:var(--oml-line-1)}
+.bar>i{display:block;height:100%;width:var(--p,0%);background:var(--oml-accent)}
+.prog{padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.ok-t{font-weight:600;color:var(--oml-ok)}
+.priv{padding:16px;display:flex;flex-direction:column;gap:12px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kv b{display:block;font-family:var(--oml-font-display);font-weight:400;font-size:var(--oml-fs-lg)}
+.sub{font-size:var(--oml-fs-xs);color:var(--oml-text-3)}
+.sub2{font-size:var(--oml-fs-sm);color:var(--oml-text-2)}
+.caution{font-size:var(--oml-fs-xs);color:var(--oml-warn);background:var(--oml-warn-dim);border:1px solid color-mix(in srgb,var(--oml-warn) 35%,transparent);border-radius:var(--oml-r-2);padding:8px 10px}
+.warn-t{color:var(--oml-warn)}
+
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.sumc{padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.sumc .big{font-family:var(--oml-font-display);font-size:var(--oml-fs-lg);line-height:1.3;color:var(--oml-text-1)}
+.sumc .mid{font-size:var(--oml-fs-md);font-weight:600;margin-top:2px}
+.sumc[data-tone=accent]{border-color:color-mix(in srgb,var(--oml-accent) 45%,transparent)}
+.sumc[data-tone=accent] .oml-eyebrow{color:var(--oml-accent)}
+.sumc[data-tone=warn] .oml-eyebrow{color:var(--oml-warn)}
+
+.cols{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.filters{flex:1 1 220px;max-width:100%;padding:18px;display:flex;flex-direction:column;gap:18px}
+.fs{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+.fs legend{font-weight:600;padding:0;margin-bottom:6px;color:var(--oml-text-1)}
+.grp-h{font-weight:600}
+.fs-top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.lb{display:flex;gap:8px;align-items:center;min-height:26px;line-height:1.35;padding:2px 0}
+.cnt{margin-left:auto;font-size:var(--oml-fs-xs);color:var(--oml-text-3);display:inline-flex;align-items:center;gap:6px}
+.plist{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:260px}
+.lnk{background:none;border:0;padding:0;font:inherit;font-size:var(--oml-fs-xs);color:var(--oml-accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.morelink{font-size:var(--oml-fs-sm)}
+.dates{display:flex;flex-direction:column;gap:6px}
+.dates .oml-input{height:36px;padding:0 8px}
+.note-off{margin-left:26px}
+
+.tcard{flex:999 1 480px;min-width:0;padding:0;overflow:hidden}
+.thead-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--oml-line-1)}
+.thead-bar b{font-weight:600}
+.thead-bar .oml-input{height:36px;width:220px;max-width:100%}
+.tscroll{overflow:auto;max-height:520px}
+.sess{border-collapse:separate;border-spacing:0;width:100%;min-width:520px;table-layout:fixed}
+.sess th,.sess td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--oml-line-1);vertical-align:middle}
+.sess thead th{position:sticky;top:0;background:var(--oml-surface-1);z-index:1;font-size:var(--oml-fs-xs);color:var(--oml-text-3);font-weight:500}
+.sess tbody tr:last-child td,.sess tbody tr:last-child th{border-bottom:0}
+.sess tbody tr{cursor:pointer}
+.sess tbody tr:hover{background:var(--oml-surface-2)}
+.sess tbody tr.sel{background:var(--oml-accent-dim)}
+.sess tbody tr.sel > :first-child{box-shadow:inset 2px 0 0 var(--oml-accent)}
+.sess tbody th{font-weight:500;color:var(--oml-text-1);overflow-wrap:anywhere}
+.sess td{overflow-wrap:anywhere}
+.sess .dim{color:var(--oml-text-3)}
+.sess .lb{white-space:nowrap}
+.sess .empty{color:var(--oml-text-3);cursor:default}
+.axes{display:flex;flex-wrap:wrap;gap:4px}
+.red-n{color:var(--oml-warn)}
+.red-0{color:var(--oml-text-3)}
+
+.pv{flex:1 1 280px;padding:18px;display:flex;flex-direction:column;gap:12px;max-width:100%}
+.pv-title{font-weight:600}
+.pv .oml-scene{padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--oml-bg-1)}
+.pv .oml-chat{gap:8px;max-height:520px;overflow:auto}
+.pv .oml-bubble{max-width:100%;align-self:stretch}
+.pv .oml-bubble[data-from=me]{background:var(--oml-accent-dim);border-color:color-mix(in srgb,var(--oml-accent) 40%,transparent)}
+.turn{white-space:pre-wrap;overflow-wrap:anywhere}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.oml-redacted{cursor:help}
+
+.others,.access{padding:18px;display:flex;flex-direction:column;gap:12px}
+.sec-t{font-weight:600}
+.otop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.items{display:flex;flex-direction:column;max-height:360px;overflow:auto}
+.item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--oml-line-1);flex-wrap:wrap}
+.item.off{color:var(--oml-text-3)}
+.item .when{min-width:48px;font-family:var(--oml-font-mono);font-size:var(--oml-fs-xs);color:var(--oml-text-3);padding-top:2px}
+.item .what{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+.item .what b{font-weight:500;display:block}
+.logrow{padding:7px 0;border-bottom:1px solid var(--oml-line-1);display:flex;gap:8px;flex-wrap:wrap;align-items:center;overflow-wrap:anywhere;color:var(--oml-text-2);font-size:var(--oml-fs-sm)}
+
+dialog{border:1px solid var(--oml-line-2);border-radius:var(--oml-r-3);padding:24px;width:min(480px,92vw);font:inherit;background:var(--oml-surface-1);color:var(--oml-text-1);box-shadow:var(--oml-shadow-2)}
+dialog::backdrop{background:color-mix(in srgb,var(--oml-bg-0) 72%,transparent)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.dlg-head h2{margin:0;font-size:var(--oml-fs-lg)}
+.urlrow{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.urlrow div.r{display:flex;gap:8px;align-items:center}
+.urlrow .oml-input{height:36px}
+.oml-field{margin-bottom:10px}
+.dlg-form .lb{margin-bottom:14px}
+
+#toast{position:fixed;right:16px;bottom:16px;max-width:min(420px,90vw);background:var(--oml-surface-3);color:var(--oml-text-1);border:1px solid var(--oml-line-2);box-shadow:var(--oml-shadow-2);padding:10px 14px;border-radius:var(--oml-r-2);z-index:50}
+#toast.err{color:var(--oml-warn);border-color:var(--oml-warn)}
+
+@media (max-width:760px){
+  .appnav{max-width:none;flex-basis:100%;position:static;height:auto}
+  .main{padding:20px 16px 40px}
+  .scale{padding:20px 18px}
+}
+</style>
+<link rel="stylesheet" href="/brand/theme.css">
+</head>
+<body>
+<div class="shell">
+
+<nav class="appnav" aria-label="앱 메뉴">
+<div class="brand">
+<div id="appName">One More Line</div>
+<small>지원자 앱 · 이 맥에서만 열림</small>
+</div>
+<div class="navgroup">
+<a class="navlink" href="/" aria-current="page">1. 데이터와 공개 필터</a>
+<a class="navlink" href="/resume">2. 이력서 다듬기</a>
+</div>
+<div class="ragbox">
+<div class="sub">저장한 RAG</div>
+<div id="ragList" class="raglist"></div>
+<button type="button" id="newRag" class="oml-btn oml-btn--ghost">새 RAG 만들기</button>
+</div>
+<a href="/welcome" class="nav-set" id="settingsLink">설정 · 제공자와 기록 찾기</a>
+</nav>
+
+<main class="main">
+
+<section id="scale" class="oml-card oml-card--raised scale" aria-label="이 맥에 쌓여 있던 기록" hidden></section>
+
+<header class="pagehead">
+<div>
+<div class="oml-eyebrow" id="ragName">RAG</div>
+<h1>채용 담당자가 봐도 되는 기록 고르기</h1>
+</div>
+<div class="actions">
+<span id="chip"></span>
+<button type="button" class="oml-btn oml-btn--ghost" id="saveBtn">필터 규칙 저장</button>
+<button type="button" class="oml-btn" id="buildBtn">필터된 RAG 만들기</button>
+<button type="button" class="oml-btn" id="shareBtn">공개 링크 만들기</button>
+<div class="reason" id="shareWhy" hidden></div>
+</div>
+</header>
+
+<div id="strips" class="stack" role="status" aria-live="polite"></div>
+<div id="prog" class="oml-card prog" role="status" aria-live="polite" hidden></div>
+<section id="priv" class="oml-card priv" aria-label="내 기록 전체" hidden></section>
+
+<section aria-label="범위 요약" id="sum" class="sum"></section>
+
+<div class="cols">
+
+<aside aria-label="필터" id="filters" class="oml-card filters"></aside>
+
+<section aria-label="세션 목록" class="oml-card tcard">
+<div class="thead-bar">
+<b id="tcount">필터에 걸린 세션 0개</b>
+<input type="search" class="oml-input" id="search" placeholder="세션 안에서 찾기" aria-label="세션 안에서 찾기">
+</div>
+<div class="tscroll">
+<table class="sess">
+<thead><tr>
+<th scope="col" style="width:14%">공개</th><th scope="col" style="width:33%">세션</th><th scope="col" style="width:12%">날짜</th><th scope="col" style="width:27%">드러난 강점</th><th scope="col" style="width:14%">가림</th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</section>
+
+<aside aria-label="채용 담당자에게 보이는 모습" id="pv" class="oml-card pv"></aside>
+</div>
+
+<section aria-label="다른 출처의 기록" id="others" class="oml-card others"></section>
+
+<section aria-label="최근 열람 기록" class="oml-card access">
+<div class="sec-t">최근 열람 기록</div>
+<div id="access"></div>
+</section>
+</main>
+</div>
+
+<dialog id="dlg" aria-label="공개 링크 만들기"></dialog>
+<div id="toast" role="alert" hidden></div>
+
+<script src="/brand/cosmos.js" onerror="window.__cosmosFailed=true"></script>
+<script>
+'use strict';
+const SRC_NAME = {sessions: '세션', github: 'GitHub', mail: '메일', browser: '브라우저'};
+const TAB_NAME = {github: 'GitHub', mail: '메일', browser: '브라우저 기록'};
+const DEFAULT_PROJECTS = [];
+const GRADE_TEXT = {A: '제3자 기록 · 검증 가능', B: '제3자 기록 · 검증 어려움', C: '자기 기록'};
+const AXIS_KEY = {'지시하기': 'direct', '검증하기': 'verify', '바로잡기': 'correct', '이해하고 배우기': 'learn'};
+const S = {ov: null, rule: null, ragId: null, name: '', q: '', qr: null, sel: null, pv: null, share: null,
+  src: {}, tab: 'github', projOpen: false, watching: false, shareTimer: null, seq: 0, seqS: 0};
+
+// ---------- 도우미 ----------
+const $ = id => document.getElementById(id);
+function add(e, kids) { for (const c of kids.flat(9)) { if (c == null || c === false) continue; e.append(c.nodeType ? c : String(c)); } return e; }
+function h(tag, a, ...kids) {
+  const e = document.createElement(tag);
+  for (const [n, v] of Object.entries(a || {})) {
+    if (v == null || v === false) continue;
+    if (n.startsWith('on')) e.addEventListener(n.slice(2), v);
+    else if (n === 'checked' || n === 'disabled' || n === 'value') e[n] = v;
+    else e.setAttribute(n, v === true ? '' : v);
+  }
+  return add(e, kids);
+}
+function clear(e, ...kids) { e.replaceChildren(); return add(e, kids); }
+const md = d => (d ? String(d).slice(5) : '');
+const arr = v => (Array.isArray(v) ? v : []);
+function debounce(fn, ms) { let t; const f = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; return f; }
+let toastT;
+function toast(msg, ok) {
+  const t = $('toast'); t.textContent = msg; t.className = ok ? '' : 'err'; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 6000);
+}
+async function api(method, path, body) {
+  const o = {method, headers: {}};
+  if (body !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(path, o); } catch (e) { throw new Error('서버에 연결하지 못했습니다.'); }
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* 본문 없음 */ }
+  if (!r.ok) {
+    let d = j && j.detail;
+    if (d && typeof d !== 'string') d = JSON.stringify(d);
+    throw new Error(d || ('요청이 실패했습니다 (' + r.status + ')'));
+  }
+  return j || {};
+}
+const fail = e => toast(e && e.message ? e.message : String(e));
+const EMPTY = () => ({projects: [], agents: [], date_from: '', date_to: '', axes: [], excluded: [], pinned: [],
+  excluded_scenes: [], sources: ['sessions'], excluded_items: []});
+function normRule(r) {
+  const b = Object.assign(EMPTY(), r && typeof r === 'object' ? r : {});
+  for (const k of ['projects', 'agents', 'axes', 'excluded', 'pinned', 'excluded_scenes', 'sources', 'excluded_items']) b[k] = arr(b[k]);
+  b.date_from = b.date_from || ''; b.date_to = b.date_to || '';
+  return b;
+}
+const RX = /⟦가림:([^⟧]*)⟧/g;
+function redactMark(why) {
+  return h('span', {class: 'oml-redacted', role: 'img', 'aria-label': '가려진 내용', title: why, style: '--w:4.2em'},
+    h('span', {class: 'oml-redacted__label', 'aria-hidden': 'true'}, '가림'));
+}
+function rtext(str) {
+  const f = document.createDocumentFragment(); str = String(str == null ? '' : str);
+  let last = 0, m; RX.lastIndex = 0;
+  while ((m = RX.exec(str))) {
+    if (m.index > last) f.append(str.slice(last, m.index));
+    f.append(redactMark(m[1]));
+    last = m.index + m[0].length;
+  }
+  if (last < str.length) f.append(str.slice(last));
+  return f;
+}
+// 믿음 등급 배지: 글자(A/B/C)와 고정된 말을 함께 보인다. small이면 글자만 두고 뜻은 aria-label에 둔다.
+function gradeLetters(s) {
+  const m = String(s == null ? '' : s).trim().match(/^[ABC](?:\s*[·\/,]\s*[ABC])*(?=\s|$|[·,])/i);
+  return m ? (m[0].toUpperCase().match(/[ABC]/g) || []) : [];
+}
+function gradeBadge(letter, small) {
+  const L = String(letter || '').trim().charAt(0).toUpperCase();
+  if (!GRADE_TEXT[L]) return null;
+  const full = L + ' ' + GRADE_TEXT[L];
+  const a = {class: 'oml-badge' + (small ? ' oml-badge--sm' : ''), 'data-grade': L};
+  if (small) { a.role = 'img'; a['aria-label'] = full; a.title = full; }
+  return h('span', a, h('b', {class: 'oml-badge__letter'}, L), small ? null : h('span', {class: 'oml-badge__text'}, GRADE_TEXT[L]));
+}
+function axisChip(name) {
+  const k = AXIS_KEY[name];
+  return h('span', k ? {class: 'oml-axis', 'data-axis': k} : {class: 'oml-axis'}, name);
+}
+const ragById = id => arr(S.ov && S.ov.rags).find(r => r.id === id);
+function upsertRag(rag) {
+  if (!rag || !rag.id || !S.ov) return;
+  const l = arr(S.ov.rags), i = l.findIndex(r => r.id === rag.id);
+  if (i >= 0) l[i] = rag; else l.push(rag);
+  S.ov.rags = l; renderNav();
+}
+
+// ---------- 왼쪽 메뉴·머리글 ----------
+const building = () => arr(S.ov && S.ov.building);
+const isPriv = () => !!(ragById(S.ragId) && ragById(S.ragId).private);
+function lockIcon() {
+  const ns = 'http://www.w3.org/2000/svg', v = document.createElementNS(ns, 'svg');
+  v.setAttribute('viewBox', '0 0 12 12'); v.setAttribute('aria-hidden', 'true');
+  const a = document.createElementNS(ns, 'rect'), b = document.createElementNS(ns, 'path');
+  for (const [k, x] of Object.entries({x: 2, y: 5.5, width: 8, height: 5.5, rx: 1})) a.setAttribute(k, x);
+  b.setAttribute('d', 'M4 5.5V4a2 2 0 0 1 4 0v1.5');
+  v.append(a, b); return v;
+}
+function ragStatusText(r) {
+  const b = building().find(x => x.id === r.id);
+  if (b || r.status === 'building') return '만드는 중' + (b ? ' ' + Math.round((Number(b.progress) || 0) * 100) + '%' : '');
+  if (r.status === 'built') return '세션 ' + ((r.stats && r.stats.sessions) || 0) + '개';
+  return '아직 만들지 않음';
+}
+function renderNav() {
+  const box = $('ragList'); clear(box);
+  const all = arr(S.ov && S.ov.rags), list = all.filter(r => r.private).concat(all.filter(r => !r.private));
+  for (const r of list) {
+    box.append(h('button', {type: 'button', class: 'rag-item' + (r.id === S.ragId ? ' on' : ''), 'aria-current': r.id === S.ragId ? 'true' : null, onclick: () => selectRag(r.id)},
+      r.name || '(이름 없음)',
+      h('div', {class: 'navsub'}, ragStatusText(r),
+        r.shared ? h('span', {class: 'tag'}, '공개 중') : null,
+        r.private ? h('span', {class: 'tag'}, lockIcon(), '지원자 앱 전용') : null)));
+  }
+  const priv = isPriv(), bld = building(), cur = ragById(S.ragId);
+  $('ragName').textContent = 'RAG · ' + (S.name || '새 RAG');
+  const anyBuilt = all.some(r => r.status === 'built');
+  const bb = $('buildBtn'), sb = $('shareBtn'), sv = $('saveBtn'), why = $('shareWhy');
+  const curBuilding = !!(cur && (cur.status === 'building' || bld.some(x => x.id === cur.id)));
+  bb.hidden = priv || (!anyBuilt && bld.length > 0);
+  sv.hidden = priv;
+  bb.textContent = anyBuilt ? '필터된 RAG 만들기' : '첫 RAG 만들기';
+  // 주 단추는 한 번에 하나: 만든 공개용 RAG를 보고 있으면 공개 링크, 아니면 만들기
+  const sharePrimary = !!(cur && cur.status === 'built' && !priv);
+  bb.className = 'oml-btn' + (sharePrimary ? '' : ' oml-btn--primary');
+  bb.disabled = curBuilding;
+  sb.className = 'oml-btn' + (sharePrimary ? ' oml-btn--primary' : ' oml-btn--ghost');
+  sb.disabled = priv;
+  sb.title = priv ? "'내 기록 전체'는 채용 담당자에게 공개할 수 없습니다. '공개용 기본'이나 새 RAG에서 고르세요." : '';
+  why.hidden = !priv;
+  why.textContent = priv ? "'내 기록 전체'는 공개할 수 없습니다. '공개용 기본'이나 새 RAG에서 고르세요." : '';
+  const sh = S.share;
+  clear($('chip'), sh && sh.active ? h('button', {type: 'button', class: 'oml-btn oml-btn--sm live', onclick: openShare},
+    '공개 중: ' + (sh.public_url || sh.local_url || '')) : null);
+}
+function selectRag(id) {
+  const r = ragById(id); if (!r) return;
+  S.ragId = id; S.name = r.name || ''; S.rule = normRule(r.rule); S.sel = null; S.pv = null;
+  try { sessionStorage.setItem('rag_id', id); } catch (e) { /* 무시 */ }
+  $('prog').hidden = true;
+  renderAll(); runQuery(); renderPreview();
+}
+function newRag() {
+  const n = prompt('새 RAG의 이름을 정해 주세요.', '');
+  if (n == null || !n.trim()) return;
+  S.ragId = null; S.name = n.trim(); S.rule = EMPTY(); S.sel = null; S.pv = null;
+  try { sessionStorage.removeItem('rag_id'); } catch (e) { /* 무시 */ }
+  $('prog').hidden = true;
+  renderAll(); runQuery(); renderPreview();
+}
+async function saveRule() {
+  let name = S.name;
+  if (!S.ragId) {
+    const n = prompt('이 필터 규칙의 이름을 정해 주세요.', S.name || '백엔드 인턴용');
+    if (n == null || !n.trim()) return null;
+    name = n.trim();
+  }
+  try {
+    const rag = await api('POST', '/api/rags', {id: S.ragId || null, name, rule: S.rule});
+    S.ragId = rag.id; S.name = rag.name || name;
+    try { sessionStorage.setItem('rag_id', S.ragId); } catch (e) { /* 무시 */ }
+    upsertRag(rag); renderNav();
+    return rag;
+  } catch (e) { fail(e); return null; }
+}
+
+// ---------- 만들기 ----------
+async function build() {
+  const rag = await saveRule(); if (!rag) return;
+  if (rag.private) { toast("'내 기록 전체'는 다시 만들지 않습니다."); return; }
+  try { await api('POST', '/api/rags/' + encodeURIComponent(rag.id) + '/build'); } catch (e) { fail(e); return; }
+  upsertRag(Object.assign({}, rag, {status: 'building'}));
+  watch(rag.id);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 서버가 알려 주는 만들기 진행만 그대로 보여 준다. 끝나면 목록을 새로 받는다.
+function renderStrips() {
+  clear($('strips'), building().map(b => {
+    const pct = Math.round(Math.max(0, Math.min(1, Number(b.progress) || 0)) * 100);
+    const bar = h('i', {}); bar.style.setProperty('--p', pct + '%');
+    return h('div', {class: 'oml-card strip'},
+      h('div', {class: 'strip-t'}, h('span', {}, [b.name, b.message || b.step].filter(Boolean).join(' · ')), h('b', {}, pct + '%')),
+      h('div', {class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct, 'aria-label': (b.name || 'RAG') + ' 만드는 중'}, bar));
+  }));
+}
+async function refreshOverview() {
+  const ov = await api('GET', '/api/overview');
+  S.ov.rags = ov.rags; S.ov.building = ov.building; S.ov.projects = ov.projects || S.ov.projects;
+  S.ov.total = ov.total || S.ov.total; S.ov.resume_rag = ov.resume_rag;
+  return ov;
+}
+async function watch(focusId) {
+  if (S.watching) return;
+  S.watching = true;
+  let grace = focusId ? 6 : 0;
+  try {
+    for (;;) {
+      try { await refreshOverview(); } catch (e) { await sleep(10000); continue; }
+      renderStrips(); renderNav();
+      const busy = building().length > 0 || arr(S.ov.rags).some(r => r.status === 'building');
+      if (!busy) { if (grace-- <= 0) break; } else grace = 0;
+      await sleep(2000);
+    }
+  } finally { S.watching = false; }
+  renderStrips();
+  const r = ragById(S.ragId);
+  if (r && r.status === 'built' && !r.private && focusId === r.id) {
+    try { renderProg(await api('GET', '/api/rags/' + encodeURIComponent(r.id) + '/status')); } catch (e) { /* 무시 */ }
+  } else if (focusId) {
+    try { const st = await api('GET', '/api/rags/' + encodeURIComponent(focusId) + '/status'); if (st.status === 'error') renderProg(st); } catch (e) { /* 무시 */ }
+  }
+  if (r && r.id === S.ragId) { renderAll(); runQuery(); }
+}
+function renderProg(st) {
+  const p = $('prog'); p.hidden = false;
+  const rag = st.rag || {}, stt = rag.stats || {};
+  if (st.status === 'error') {
+    clear(p, h('div', {class: 'caution'}, '만들기에 실패했습니다: ' + (st.error || '알 수 없는 오류')));
+    return;
+  }
+  const bs = stt.by_source || {};
+  const red = Object.entries(stt.redactions || {});
+  clear(p, h('div', {class: 'ok-t'}, '필터된 RAG가 준비됐습니다'),
+    h('div', {}, '세션 ' + (stt.sessions || 0) + '개 · 프로젝트 ' + (stt.projects || 0) + '개 · 대화 ' + (stt.turns || 0) + '턴 · ' + (stt.date_from || '') + ' ~ ' + (stt.date_to || '')),
+    Object.keys(bs).length ? h('div', {class: 'sub'}, '출처별: ' + Object.entries(bs).map(([k, v]) => (SRC_NAME[k] || k) + ' ' + v).join(' · ')) : null,
+    red.length ? h('div', {class: 'caution'}, '가린 곳: ' + red.map(([k, v]) => k + ' ' + v).join(' · ')) : null);
+}
+
+// ---------- 쌓인 기록 규모 ----------
+function renderScale() {
+  const box = $('scale'), list = arr(S.ov && S.ov.scale);
+  if (!list.length) { box.hidden = true; return; }
+  const rows = list.map(x => {
+    const main = x.role === '몰랐던 기록';
+    const badges = gradeLetters(x.badge).map(L => gradeBadge(L, false)).filter(Boolean);
+    return h('div', {class: 'oml-row', 'data-main': main ? '' : null},
+      h('div', {class: 'oml-row__source'}, h('span', {class: 'oml-row__name'}, x.label || ''), x.role ? h('span', {class: 'oml-row__role'}, x.role) : null),
+      h('div', {class: 'oml-row__big oml-num'}, x.big || ''),
+      h('div', {class: 'oml-row__sub'}, x.sub || ''),
+      h('div', {class: 'scale-badges'}, badges));
+  });
+  box.hidden = false;
+  clear(box, h('div', {class: 'oml-eyebrow'}, '이 맥에 쌓여 있던 기록'),
+    h('h2', {class: 'scale-h'}, '쌓이는 줄도 몰랐던 기록이 이만큼 남아 있었습니다'),
+    h('div', {class: 'oml-horizon oml-horizon--lit', role: 'presentation'}),
+    h('div', {class: 'oml-table'}, rows),
+    h('p', {class: 'scale-note'}, '세션과 브라우저 기록은 일하다 보니 남은 과정의 기록입니다. GitHub와 메일은 그 과정이 실제로 있었음을 확인해 줍니다.'));
+}
+
+// ---------- 요약·필터 ----------
+function otherCount() {
+  let n = 0;
+  for (const id of ['github', 'mail', 'browser']) if (S.rule.sources.includes(id) && S.src[id]) n += Number(S.src[id].count_public) || 0;
+  return n;
+}
+const sumCard = (tone, eyebrow, ...k) => h('div', {class: 'oml-card sumc', 'data-tone': tone || null}, h('div', {class: 'oml-eyebrow'}, eyebrow), k);
+function renderSummary() {
+  const ov = S.ov || {}, t = ov.total || {}, q = S.qr || {};
+  if (isPriv()) { renderPrivSummary(); return; }
+  const oc = otherCount();
+  const rng = q.date_from ? q.date_from + ' ~ ' + md(q.date_to) : '';
+  clear($('sum'),
+    sumCard('', '이 RAG의 후보', h('div', {class: 'big oml-num'}, '세션 ' + (t.sessions || 0).toLocaleString() + '개'),
+      h('div', {class: 'sub'}, (t.date_from || '') + ' ~ ' + md(t.date_to) + ' · 에이전트 ' + (t.agents || 0) + '종')),
+    sumCard('accent', '공개하는 기록',
+      h('div', {class: 'big oml-num'}, '세션 ' + (q.count_public || 0) + '개' + (oc ? ' + 다른 출처 ' + oc + '건' : '')),
+      h('div', {class: 'sub'}, '프로젝트 ' + (q.projects || 0) + '개' + (rng ? ' · ' + rng : ''))),
+    sumCard('warn', '공개 전에 가리는 것',
+      h('div', {class: 'mid'}, '키·토큰, 연락처, 타인 이름'), h('div', {class: 'sub'}, '항상 적용 · 끌 수 없음')));
+}
+function renderPrivSummary() {
+  const t = (ragById(S.ragId) || {}).stats || {}, q = S.qr || {};
+  clear($('sum'),
+    sumCard('', '담긴 기록', h('div', {class: 'big oml-num'}, '세션 ' + (t.sessions || 0).toLocaleString() + '개'),
+      h('div', {class: 'sub'}, '프로젝트 ' + (t.projects || 0) + '개 · ' + (t.date_from || '') + ' ~ ' + md(t.date_to))),
+    sumCard('accent', '쓰임', h('div', {class: 'mid'}, '이력서 다듬기(화면 2)의 근거'), h('div', {class: 'sub'}, '지원자 앱 안에서만 열림')),
+    sumCard('warn', '공개', h('div', {class: 'mid'}, '공개할 수 없음'), h('div', {class: 'sub'}, '표시 ' + (q.count_matched != null ? q.count_matched : 0) + '개 세션')));
+}
+function renderPrivInfo() {
+  const box = $('priv'), r = ragById(S.ragId);
+  if (!r || !r.private) { box.hidden = true; clear(box); return; }
+  const st = r.stats || {}, bs = Object.entries(st.by_source || {}), red = Object.entries(st.redactions || {});
+  const kv = (k, v) => h('div', {}, h('div', {class: 'sub'}, k), h('b', {class: 'oml-num'}, v));
+  box.hidden = false;
+  clear(box, h('div', {class: 'fs-top'}, h('div', {class: 'sec-t'}, '내 기록 전체'),
+      h('span', {class: 'tag'}, lockIcon(), '지원자 앱 전용')),
+    h('div', {class: 'sub2'}, "이 맥의 기록 전부를 가림을 거쳐 담은 RAG입니다. 이력서 다듬기(화면 2)가 근거로 씁니다. 채용 담당자에게는 공개할 수 없습니다. 공개할 범위는 '공개용 기본'이나 새 RAG에서 고르세요."),
+    r.status === 'built' ? h('div', {class: 'kv'},
+      kv('세션', (st.sessions || 0).toLocaleString() + '개'), kv('대화', (st.turns || 0).toLocaleString() + '턴'),
+      kv('기간', (st.date_from || '') + ' ~ ' + md(st.date_to)), kv('프로젝트', (st.projects || 0) + '개'),
+      kv('색인', (st.index || '-') + (st.docs_mb != null ? ' · ' + st.docs_mb + 'MB' : ''))) : h('div', {class: 'sub'}, ragStatusText(r)),
+    bs.length ? h('div', {class: 'sub'}, '출처별: ' + bs.map(([k, v]) => (SRC_NAME[k] || k) + ' ' + v).join(' · ')) : null,
+    red.length ? h('div', {class: 'caution'}, '가린 곳: ' + red.map(([k, v]) => k + ' ' + v).join(' · ')) : null);
+}
+const touch = () => { renderFilters(); dbQuery(); };
+function toggleIn(list, v, on) { const i = list.indexOf(v); if (on && i < 0) list.push(v); if (!on && i >= 0) list.splice(i, 1); }
+function checkRow(label, checked, onchange, right, disabled) {
+  return h('label', {class: 'lb'}, h('input', {type: 'checkbox', checked, disabled, onchange: e => onchange(e.target.checked)}), label, right ? h('span', {class: 'cnt'}, right) : null);
+}
+function renderFilters() {
+  const ov = S.ov || {}, r = S.rule, f = $('filters');
+  renderPrivInfo();
+  if (isPriv()) { f.hidden = true; clear(f); return; }
+  f.hidden = false;
+  const fs = (title, ...k) => h('fieldset', {class: 'fs'}, h('legend', {}, title), k);
+  const srcs = fs('출처', arr(ov.sources).map(s => {
+    const on = r.sources.length ? r.sources.includes(s.id) : s.id === 'sessions';
+    const gb = s.connected ? gradeBadge(s.grade, true) : null;
+    const row = checkRow(s.label || SRC_NAME[s.id] || s.id, on && !!s.connected, v => {
+      if (!r.sources.length) r.sources = ['sessions'];
+      toggleIn(r.sources, s.id, v); touch();
+    }, s.connected ? [(s.count || 0) + '개', gb] : '연결 안 됨', !s.connected);
+    return s.connected ? row : h('div', {}, row, h('div', {class: 'sub warn-t note-off'}, s.detail || ''));
+  }));
+  const pall = arr(ov.projects), pl = pall.filter(p => !p.personal), pp = pall.filter(p => p.personal);
+  const shown = S.projOpen ? pl : pl.filter((p, i) => i < 8 || r.projects.includes(p.name));
+  const hidden = pl.length - shown.length;
+  const setAll = on => { for (const p of pl) toggleIn(r.projects, p.name, on); touch(); };
+  const proj = h('fieldset', {class: 'fs'}, h('div', {class: 'fs-top'}, h('legend', {}, '프로젝트'),
+      h('span', {style: 'display:flex;gap:10px'}, h('button', {type: 'button', class: 'lnk', onclick: () => setAll(true)}, '프로젝트 전부 켜기'), h('button', {type: 'button', class: 'lnk', onclick: () => setAll(false)}, '전부 끄기'))),
+    h('div', {class: 'plist'}, shown.map(p => checkRow(p.name, r.projects.includes(p.name), v => { toggleIn(r.projects, p.name, v); touch(); }, p.count))),
+    (hidden > 0 || S.projOpen) ? h('a', {href: '#', class: 'morelink', onclick: e => { e.preventDefault(); S.projOpen = !S.projOpen; renderFilters(); }},
+      S.projOpen ? '접기' : '프로젝트 ' + hidden + '개 더 보기') : null);
+  const pers = pp.length ? h('fieldset', {class: 'fs'}, h('legend', {class: 'grp-h'}, '프로젝트가 아닌 폴더 · 기본 꺼짐'),
+    h('div', {class: 'sub'}, '홈 폴더에서 연 세션, 개인 비서 봇 대화, 개인 메모 폴더입니다. 켜면 공개 범위에 들어갑니다.'),
+    h('div', {class: 'plist'}, pp.map(p => checkRow(p.name, r.projects.includes(p.name), v => { toggleIn(r.projects, p.name, v); touch(); }, p.count)))) : null;
+  const ags = fs('에이전트', arr(ov.agents).map(a => checkRow(a.label || a.id, r.agents.includes(a.id), v => { toggleIn(r.agents, a.id, v); touch(); }, a.count)),
+    h('div', {class: 'sub'}, '아무것도 고르지 않으면 전부'));
+  const axes = fs('강점이 드러난 세션만', arr(ov.axes).map(a => checkRow(a, r.axes.includes(a), v => { toggleIn(r.axes, a, v); touch(); })));
+  const dt = (lbl, k) => h('input', {type: 'date', class: 'oml-input', 'aria-label': lbl, value: r[k], onchange: e => { r[k] = e.target.value; dbQuery(); }});
+  const per = h('div', {class: 'dates'}, h('div', {class: 'sec-t'}, '기간'), dt('시작일', 'date_from'), dt('종료일', 'date_to'));
+  clear(f, srcs, proj, pers, ags, axes, per);
+}
+
+// ---------- 세션 표 ----------
+const dbQuery = debounce(() => runQuery(), 250);
+async function runQuery() {
+  const n = ++S.seq;
+  try {
+    const r = await api('POST', '/api/sessions/query', {rule: S.rule, q: S.q});
+    if (n !== S.seq) return;
+    S.qr = r;
+  } catch (e) { fail(e); }
+  renderTable(); renderSummary(); loadSources();
+}
+function renderTable() {
+  const q = S.qr || {}, list = arr(q.sessions);
+  clear($('tcount'), '필터에 걸린 세션 ' + (q.count_matched != null ? q.count_matched : (q.count_public || 0)) + '개',
+    q.truncated ? h('span', {class: 'oml-muted', style: 'font-weight:400'}, ' · 300개만 표시') : null);
+  const rows = $('rows'); clear(rows);
+  if (!list.length) { rows.append(h('tr', {}, h('td', {colspan: 5, class: 'empty'}, '조건에 맞는 세션이 없습니다.'))); return; }
+  for (const s of list) {
+    const lock = isPriv(), pub = s.public !== false, dim = pub ? '' : 'dim';
+    const red = s.redactions == null ? '—' : (s.redactions ? s.redactions + '곳' : '없음');
+    const cb = h('input', {type: 'checkbox', checked: pub, disabled: lock, 'aria-label': (s.title || '세션') + ' 공개', onclick: e => e.stopPropagation(), onchange: e => {
+      toggleIn(S.rule.excluded, s.key, !e.target.checked);
+      if (e.target.checked) toggleIn(S.rule.excluded, s.key, false);
+      runQuery();
+    }});
+    rows.append(h('tr', {class: s.key === S.sel ? 'sel' : null, onclick: () => { S.sel = s.key; renderTable(); loadPreview(s.key); }},
+      h('td', {}, h('label', {class: 'lb', onclick: e => e.stopPropagation()}, cb, lock ? '담김' : (pub ? '공개' : '제외'))),
+      h('th', {scope: 'row', class: dim}, s.title || '(제목 없음)',
+        h('div', {class: 'sub', style: 'font-weight:400'}, [s.project, s.agent_label || s.agent, (s.turns || 0) + '턴'].filter(Boolean).join(' · ') + (s.reason === 'excluded' ? ' · 직접 제외함' : (s.reason === 'pinned' ? ' · 직접 넣음' : '')))),
+      h('td', {class: dim}, md(s.date)),
+      h('td', {class: dim}, arr(s.axes).length ? h('div', {class: 'axes'}, arr(s.axes).map(axisChip)) : '없음'),
+      h('td', {class: red === '없음' || red === '—' || !pub ? 'red-0' : 'red-n'}, red)));
+  }
+}
+
+// ---------- 미리보기 ----------
+async function loadPreview(key, turn) {
+  try {
+    const qs = (turn != null ? 'turn=' + turn + '&' : '') + (S.ragId ? 'rag=' + encodeURIComponent(S.ragId) : '');
+    const r = await api('GET', '/api/sessions/' + encodeURIComponent(key) + '/preview?' + qs);
+    if (key !== S.sel) return;
+    S.pv = r;
+  } catch (e) { fail(e); S.pv = null; }
+  renderPreview();
+}
+function turnBox(t) {
+  const user = t.role === 'user', text = String(t.text == null ? '' : t.text);
+  const body = h('div', {class: 'turn'});
+  let open = false;
+  const draw = () => {
+    let s = text;
+    if (!open && s.length > 600) { s = s.slice(0, 600); if (s.lastIndexOf('⟦') > s.lastIndexOf('⟧')) s = s.slice(0, s.lastIndexOf('⟦')); s += '…'; }
+    clear(body, rtext(s));
+    if (text.length > 600) body.append(' ', h('a', {href: '#', onclick: e => { e.preventDefault(); open = !open; draw(); }}, open ? '접기' : '더 보기'));
+  };
+  draw();
+  return h('li', {class: 'oml-bubble', 'data-from': user ? 'me' : 'agent'},
+    h('span', {class: 'oml-bubble__who'}, user ? '지원자' : '에이전트'), body);
+}
+function renderPreview() {
+  const p = S.pv, box = $('pv');
+  if (!p) { clear(box, h('div', {class: 'pv-title'}, '채용 담당자에게 보이는 모습'), h('div', {class: 'sub'}, '표에서 세션을 고르면 공개될 모습을 보여 줍니다.')); return; }
+  const btn = (txt, fn, dis) => h('button', {type: 'button', class: 'oml-btn oml-btn--ghost oml-btn--sm', disabled: dis, onclick: fn}, txt);
+  const reds = arr(p.redactions);
+  clear(box, h('div', {class: 'pv-title'}, '채용 담당자에게 보이는 모습'),
+    h('section', {class: 'oml-scene'},
+      h('div', {class: 'oml-scene__head'}, h('span', {class: 'oml-scene__source'}, p.title || ''),
+        h('span', {class: 'oml-scene__meta'}, md(p.date) + ' · 대화 ' + (p.turn != null ? p.turn : '-') + '번째')),
+      h('ol', {class: 'oml-chat'}, arr(p.turns).map(turnBox))),
+    h('div', {class: 'btnrow'},
+      btn('이전 장면', () => loadPreview(p.key, p.prev_turn), p.prev_turn == null),
+      btn('다음 장면', () => loadPreview(p.key, p.next_turn), p.next_turn == null)),
+    h('div', {class: 'btnrow'},
+      btn(p.excluded ? '장면 되돌리기' : '이 장면 빼기', () => sceneAct(p.excluded ? 'include' : 'exclude'), isPriv()),
+      btn('대표 장면으로 고정', () => sceneAct('pin'), isPriv())),
+    h('div', {class: 'caution'},
+      reds.length ? reds.map((x, i) => h('div', {}, '가린 곳 ' + (i + 1) + ': ' + x.kind + (x.count > 1 ? ' ×' + x.count : ''))) : '가린 곳 없음'));
+}
+async function sceneAct(action) {
+  const p = S.pv; if (!p) return;
+  let id = S.ragId;
+  if (!id) { const rag = await saveRule(); if (!rag) return; id = rag.id; }
+  try {
+    const rag = await api('POST', '/api/rags/' + encodeURIComponent(id) + '/scene', {key: p.key, turn: p.turn, action});
+    if (rag.rule) S.rule = normRule(rag.rule);
+    upsertRag(rag); renderFilters();
+    toast(action === 'pin' ? '대표 장면으로 고정했습니다.' : (action === 'exclude' ? '이 장면을 뺐습니다.' : '장면을 되돌렸습니다.'), true);
+    loadPreview(p.key, p.turn); runQuery();
+  } catch (e) { fail(e); }
+}
+
+// ---------- 다른 출처 ----------
+async function loadSources() {
+  const n = ++S.seqS, ids = arr(S.ov && S.ov.sources).filter(s => s.id !== 'sessions' && s.connected).map(s => s.id);
+  await Promise.all(ids.map(async id => {
+    try { const r = await api('POST', '/api/sources/items', {source: id, rule: S.rule}); if (n === S.seqS) S.src[id] = r; }
+    catch (e) { if (n === S.seqS) { S.src[id] = {items: [], count_public: 0, error: e.message}; } }
+  }));
+  if (n === S.seqS) { renderOthers(); renderSummary(); }
+}
+function renderOthers() {
+  const box = $('others'), info = S.src[S.tab] || {}, sinfo = arr(S.ov && S.ov.sources).find(s => s.id === S.tab) || {};
+  const tabs = h('div', {class: 'oml-seg', role: 'group', 'aria-label': '다른 출처 고르기'}, ['github', 'mail', 'browser'].map(id => {
+    const cnt = S.src[id] && S.src[id].source ? S.src[id].source.count : (arr(S.ov && S.ov.sources).find(s => s.id === id) || {}).count;
+    return h('button', {type: 'button', 'aria-pressed': S.tab === id ? 'true' : 'false', onclick: () => { S.tab = id; renderOthers(); }}, TAB_NAME[id] + ' ' + (cnt || 0));
+  }));
+  const col = h('button', {type: 'button', class: 'oml-btn oml-btn--ghost oml-btn--sm', disabled: !sinfo.connected, onclick: async e => {
+    const b = e.target; b.disabled = true; b.textContent = '가져오는 중…';
+    try {
+      const s = await api('POST', '/api/sources/' + S.tab + '/collect');
+      toast((s.label || TAB_NAME[S.tab]) + ' 기록을 다시 가져왔습니다.', true);
+      const ov = await api('GET', '/api/overview'); S.ov.sources = ov.sources; renderFilters();
+    } catch (er) { fail(er); }
+    loadSources();
+  }}, '다시 가져오기');
+  const items = arr(info.items);
+  const list = !sinfo.connected ? h('div', {class: 'sub'}, '연결되지 않은 출처입니다. ' + (sinfo.detail || ''))
+    : info.error ? h('div', {class: 'warn-t'}, info.error)
+    : !items.length ? h('div', {class: 'sub'}, '가져온 기록이 없습니다.')
+    : h('div', {class: 'items'}, items.map(f => {
+      const on = !S.rule.excluded_items.includes(f.id) && f.public !== false;
+      const url = typeof f.verify_url === 'string' && f.verify_url.startsWith('https://') ? f.verify_url : null;
+      const gl = gradeLetters(f.grade || f.badge);
+      return h('div', {class: 'item' + (on ? '' : ' off')},
+        h('label', {class: 'lb', style: 'min-width:64px'}, h('input', {type: 'checkbox', checked: on, onchange: e => { toggleIn(S.rule.excluded_items, f.id, !e.target.checked); runQuery(); }}), on ? '공개' : '제외'),
+        h('span', {class: 'when'}, md(f.date)),
+        h('div', {class: 'what'}, h('b', {}, f.title || ''), h('span', {class: 'sub'}, f.fact || '')),
+        gl.map(L => gradeBadge(L, false)),
+        url ? h('a', {href: url, target: '_blank', rel: 'noopener noreferrer'}, '원본') : null);
+    }));
+  clear(box, h('div', {class: 'sec-t'}, '다른 출처의 기록'),
+    h('div', {class: 'otop'}, tabs, col),
+    S.tab !== 'github' ? h('div', {class: 'caution'}, '채용 담당자에게는 아래 문장과 배지만 보입니다. 메일 본문과 주소 목록은 나가지 않습니다.') : null,
+    list);
+}
+
+// ---------- 열람 기록 ----------
+async function loadAccess() {
+  const box = $('access');
+  try {
+    const r = await api('GET', '/api/access?limit=20'), it = arr(r.items);
+    clear(box, it.length ? it.map(x => h('div', {class: 'logrow'},
+      [String(x.ts || '').slice(11, 19), x.affiliation, x.kind, x.question].filter(Boolean).join(' · '),
+      x.found === false ? h('span', {class: 'tag'}, '기록에 없음') : null)) : h('div', {class: 'sub'}, '아직 열람 기록이 없습니다.'));
+  } catch (e) { /* 조용히 다음 주기에 다시 */ }
+}
+
+// ---------- 공개 링크 ----------
+const curRag = () => ragById(S.ragId);
+async function openShare() {
+  $('dlg').showModal();
+  try { S.share = await api('GET', '/api/share'); } catch (e) { fail(e); }
+  renderShare(); renderNav(); pollShare();
+}
+function pollShare() {
+  clearTimeout(S.shareTimer);
+  if (!S.share || S.share.tunnel !== 'starting') return;
+  S.shareTimer = setTimeout(async () => {
+    try { S.share = await api('GET', '/api/share'); } catch (e) { fail(e); return; }
+    renderShare(); renderNav(); pollShare();
+  }, 2000);
+}
+function copyBtn(url) {
+  return h('button', {type: 'button', class: 'oml-btn oml-btn--ghost oml-btn--sm', onclick: () => {
+    if (!navigator.clipboard) { toast('복사할 수 없는 환경입니다. 주소를 직접 선택해 복사해 주세요.'); return; }
+    navigator.clipboard.writeText(url).then(() => toast('복사했습니다.', true), () => toast('복사하지 못했습니다.'));
+  }}, '복사');
+}
+function renderShare() {
+  const d = $('dlg'), sh = S.share || {}, rag = curRag();
+  const head = h('div', {class: 'dlg-head'}, h('h2', {class: 'oml-h2'}, '공개 링크 만들기'),
+    h('button', {type: 'button', class: 'oml-btn oml-btn--ghost oml-btn--sm', onclick: () => { clearTimeout(S.shareTimer); d.close(); }}, '닫기'));
+  const urlRow = (lbl, url) => h('div', {class: 'urlrow'}, h('div', {class: 'sub'}, lbl),
+    h('div', {class: 'r'}, h('input', {class: 'oml-input', readonly: true, value: url, 'aria-label': lbl}), copyBtn(url)));
+  if (sh.active) {
+    clear(d, head, h('div', {class: 'sub2', style: 'margin-bottom:12px'}, '공개 중: ' + (sh.rag_name || sh.rag_id || '') + ' · 표시 이름 ' + (sh.display_name || '')),
+      sh.local_url ? urlRow('이 맥에서 여는 주소', sh.local_url) : null,
+      sh.public_url ? urlRow('인터넷 주소', sh.public_url) : (sh.tunnel === 'starting' ? h('div', {class: 'sub', style: 'margin-bottom:10px'}, '인터넷 주소를 만드는 중입니다…') : null),
+      sh.tunnel_error ? h('div', {class: 'caution', style: 'margin-bottom:10px'}, '터널 오류: ' + sh.tunnel_error) : null,
+      h('button', {type: 'button', class: 'oml-btn', onclick: async () => {
+        try { S.share = await api('DELETE', '/api/share'); toast('공개를 중지했습니다.', true); } catch (e) { fail(e); }
+        upsertRag(Object.assign({}, curRag() || {}, {shared: false}));
+        renderShare(); renderNav();
+      }}, '공개 중지'));
+    return;
+  }
+  if (!rag || rag.status !== 'built') {
+    clear(d, head, h('div', {class: 'caution'}, '먼저 "필터된 RAG 만들기"로 이 RAG를 만들어 주세요. 만든 RAG만 공개할 수 있습니다.'));
+    return;
+  }
+  const fld = (lbl, el) => h('label', {class: 'oml-field'}, h('span', {class: 'oml-field__label'}, lbl), el);
+  const nm = h('input', {class: 'oml-input', value: ''}), role = h('input', {class: 'oml-input', value: '개발 인턴 지원'});
+  const pw = h('input', {class: 'oml-input', type: 'password', autocomplete: 'new-password', 'aria-describedby': 'pwh'});
+  const tun = h('input', {type: 'checkbox', checked: true});
+  const go = h('button', {type: 'submit', class: 'oml-btn oml-btn--primary'}, '공개 시작');
+  const form = h('form', {class: 'dlg-form', onsubmit: async e => {
+    e.preventDefault();
+    if (pw.value.length < 8) { toast('비밀번호는 8자 이상이어야 합니다.'); return; }
+    go.disabled = true;
+    try {
+      S.share = await api('POST', '/api/share', {rag_id: rag.id, password: pw.value, display_name: nm.value.trim() || '지원자', role_line: role.value.trim(), tunnel: tun.checked});
+      upsertRag(Object.assign({}, rag, {shared: true}));
+    } catch (er) { fail(er); }
+    go.disabled = false; renderShare(); renderNav(); pollShare();
+  }}, h('div', {class: 'sub', style: 'margin-bottom:12px'}, 'RAG: ' + (rag.name || '')), fld('표시 이름', nm), fld('한 줄 소개', role),
+    fld('비밀번호 (8자 이상)', pw), h('div', {id: 'pwh', class: 'sub', style: 'margin:-4px 0 12px'}, '채용 담당자에게 따로 알려 주세요.'),
+    h('label', {class: 'lb'}, tun, '인터넷 주소 만들기(cloudflared 터널)'), go);
+  clear(d, head, form);
+}
+
+// ---------- 평소 실행 오프닝 (DESIGN.md "오프닝을 붙이는 자리") ----------
+// 창을 처음 열 때 한 번만 돈다. 움직임 줄이기는 cosmos.js가 스스로 처리한다. 실패해도 화면을 막지 않는다.
+function playOpening() {
+  try {
+    if (window.__cosmosFailed || !window.OneMoreLineCosmos || sessionStorage.omlOpened) return;
+    sessionStorage.omlOpened = '1';
+    const c = window.OneMoreLineCosmos.mount(document.body, {mode: 'open'});
+    const done = () => { try { c.destroy(); } catch (e) { /* 무시 */ } };
+    const n = S.ov && S.ov.total && S.ov.total.sessions;
+    Promise.resolve(c.finish(n ? {status: '세션 ' + Number(n).toLocaleString() + '개가 이 맥에 쌓여 있었습니다'} : {})).then(done, done);
+    setTimeout(done, 7000);
+  } catch (e) { /* 오프닝이 실패해도 화면은 그대로 쓴다 */ }
+}
+
+// ---------- 시작 ----------
+function renderAll() { renderNav(); renderSummary(); renderFilters(); renderTable(); renderOthers(); }
+async function init() {
+  $('newRag').onclick = newRag;
+  $('saveBtn').onclick = async () => { const r = await saveRule(); if (r) toast('필터 규칙을 저장했습니다.', true); };
+  $('buildBtn').onclick = build;
+  $('shareBtn').onclick = openShare;
+  $('search').addEventListener('input', debounce(e => { S.q = e.target.value; runQuery(); }, 400));
+  try { S.ov = await api('GET', '/api/overview'); } catch (e) { fail(e); S.ov = {rags: [], projects: [], agents: [], axes: [], sources: [], total: {}}; }
+  S.share = S.ov.share || null;
+  renderScale();
+  if (S.ov.app_name) $('appName').textContent = S.ov.app_name;
+  let id = null; try { id = sessionStorage.getItem('rag_id'); } catch (e) { /* 무시 */ }
+  const rags = arr(S.ov.rags);
+  const rag = rags.find(r => r.id === id) || rags.find(r => r.id === 'rag-public') || rags.find(r => !r.private) || rags[0];
+  if (rag) { selectRag(rag.id); }
+  else {
+    const names = arr(S.ov.projects).map(p => p.name);
+    S.name = '새 RAG'; S.rule = EMPTY();
+    S.rule.sources = arr(S.ov.sources).filter(s => s.connected).map(s => s.id);
+    if (!S.rule.sources.length) S.rule.sources = ['sessions'];
+    S.rule.projects = DEFAULT_PROJECTS.filter(p => names.includes(p));
+    renderAll(); runQuery(); renderPreview();
+  }
+  renderStrips();
+  if (building().length) watch();
+  playOpening();
+  loadAccess(); setInterval(loadAccess, 10000);
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko" data-surface="applicant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One More Line</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:var(--oml-sp-7) 20px var(--oml-sp-6)}
+.w-title{margin:0;font-size:var(--oml-fs-2xl);line-height:var(--oml-lh-tight)}
+.w-tag{margin:var(--oml-sp-2) 0 var(--oml-sp-5)}
+.skip{font-size:var(--oml-fs-xs);margin-left:var(--oml-sp-3);font-family:var(--oml-font-sans)}
+.w-card{margin-top:var(--oml-sp-4);transition:opacity .2s}
+.w-card.dim{opacity:.4;pointer-events:none}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:var(--oml-sp-3)}
+.num{width:26px;height:26px;border-radius:50%;background:var(--oml-surface-3);color:var(--oml-text-1);border:1px solid var(--oml-line-2);font:500 var(--oml-fs-xs)/1 var(--oml-font-mono);display:flex;align-items:center;justify-content:center;flex:none}
+.w-card.done .num{background:var(--oml-ok-dim);color:var(--oml-ok);border-color:var(--oml-ok)}
+.st{font-weight:600;font-size:var(--oml-fs-md);color:var(--oml-text-1)}
+.opt{display:block;border:1px solid var(--oml-line-1);border-radius:var(--oml-r-2);padding:12px 14px;margin-bottom:var(--oml-sp-2);cursor:pointer}
+.opt:hover:not(.off){border-color:var(--oml-line-2)}
+.opt.on{background:var(--oml-accent-dim);border-color:var(--oml-accent)}
+.opt.off{opacity:.6;cursor:not-allowed}
+.opt input[type=radio]{margin-right:var(--oml-sp-2);accent-color:var(--oml-accent)}
+.opt .l{font-weight:600}
+.opt .d{font-size:var(--oml-fs-xs);color:var(--oml-text-3);margin-left:24px}
+.w-tagpill{display:inline-block;padding:2px 8px;border-radius:var(--oml-r-pill);font-size:var(--oml-fs-xs);margin-left:6px;font-weight:500;border:1px solid var(--oml-line-2);color:var(--oml-text-2)}
+.w-tagpill.ok{color:var(--oml-ok);background:var(--oml-ok-dim);border-color:var(--oml-ok)}
+.w-tagpill.star{color:var(--oml-accent);background:var(--oml-accent-dim);border-color:var(--oml-accent)}
+.fld{margin:var(--oml-sp-3) 0 0 24px}
+.note{font-size:var(--oml-fs-xs);color:var(--oml-text-3);margin:var(--oml-sp-2) 0 0 24px}
+.gray{font-size:var(--oml-fs-xs);color:var(--oml-text-3);margin-top:var(--oml-sp-3)}
+.act{margin-top:var(--oml-sp-3)}
+.msg{margin-top:var(--oml-sp-3);font-weight:500;min-height:1px}
+.msg.ok{color:var(--oml-ok)}.msg.err,.err{color:var(--oml-danger)}
+.w-load{display:flex;align-items:center;gap:10px;color:var(--oml-text-3);font-size:var(--oml-fs-sm);min-height:44px}
+.w-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--oml-line-1);border-radius:var(--oml-r-2);padding:12px 14px;margin-bottom:var(--oml-sp-2);background:var(--oml-surface-2);min-height:68px}
+.w-row.hi{background:var(--oml-accent-dim);border-color:var(--oml-accent)}
+.w-row .nm{font-weight:500;min-width:130px}
+.w-row .big{font-family:var(--oml-font-display);font-size:var(--oml-fs-xl);line-height:1.2;color:var(--oml-text-1)}
+.w-row .sb{font-size:var(--oml-fs-xs);color:var(--oml-text-3)}
+.w-row .body{flex:1;min-width:200px}
+.w-row .tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.conn{font-size:var(--oml-fs-xs);color:var(--oml-text-2);border:1px solid var(--oml-line-2);border-radius:var(--oml-r-pill);padding:2px 10px}
+.fade{animation:f .35s ease-out}
+@keyframes f{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.sp{width:16px;height:16px;border:2px solid var(--oml-line-2);border-top-color:var(--oml-accent);border-radius:50%;animation:r .8s linear infinite;flex:none}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sp{animation-duration:2.4s}.fade{animation:none}}
+.foot{font-size:var(--oml-fs-xs);color:var(--oml-text-3);margin-top:var(--oml-sp-5);text-align:center}
+.hide{display:none !important}
+.scan-head{font-weight:600;margin-bottom:var(--oml-sp-3)}
+.stage{position:relative;width:100%;max-width:720px;margin:0 auto var(--oml-sp-3);height:clamp(580px,72vh,620px);border-radius:var(--oml-r-3);overflow:hidden;background:var(--oml-bg-0);border:1px solid var(--oml-line-1)}
+.txt{margin-top:4px}
+.txt>summary{font-size:var(--oml-fs-xs);cursor:pointer;margin-bottom:var(--oml-sp-2);color:var(--oml-text-3)}
+.lede{margin:0 0 var(--oml-sp-3);font-size:var(--oml-fs-md);color:var(--oml-text-1)}
+.lede2{margin:0 0 var(--oml-sp-4);color:var(--oml-text-2)}
+</style>
+<link rel="stylesheet" href="/brand/theme.css">
+</head>
+<body>
+<div class="wrap">
+  <h1 class="oml-display w-title">One More Line<span id="skipBox"></span></h1>
+  <p class="oml-lead w-tag">쌓이는 줄도 몰랐던 기록에서, 이력서에 한 줄 더.</p>
+  <hr class="oml-horizon">
+
+  <section class="oml-card w-card" id="c1">
+    <div class="sh"><span class="num">1</span><span class="st">LLM 제공자 고르기</span></div>
+    <div id="provs"><div class="w-load" id="provLoad"><span class="sp"></span><span>사용할 수 있는 제공자를 확인하고 있습니다…</span></div></div>
+    <div class="gray" id="models"></div>
+    <div class="act"><button type="button" class="oml-btn oml-btn--primary" id="connBtn" disabled>연결 확인</button></div>
+    <div class="msg" id="msg1" role="status"></div>
+  </section>
+
+  <section class="oml-card w-card dim" id="c2">
+    <div class="sh"><span class="num">2</span><span class="st">이 맥의 기록 찾기</span></div>
+    <div id="scanHead" class="scan-head"></div>
+    <div id="stage" class="stage hide" aria-label="기록 찾기 진행 장면"></div>
+    <details class="txt" id="txt" open><summary>글로 보기</summary><div id="rows"></div></details>
+  </section>
+
+  <section class="oml-card w-card dim" id="c3">
+    <div class="sh"><span class="num">3</span><span class="st">기록 고르기</span></div>
+    <div id="final" class="hide">
+      <p class="lede">이 맥에 이만큼 남아 있었습니다. 이제 채용 담당자가 봐도 되는 것만 고릅니다.</p>
+      <p class="lede2">계속하면 찾은 기록 전부를 가림을 거쳐 RAG로 만들기 시작합니다. 1~2분 걸리고, 진행 상황은 다음 화면 위쪽에 보입니다.</p>
+      <button type="button" class="oml-btn oml-btn--primary oml-btn--lg" id="goBtn">기록 고르러 가기</button>
+      <div class="msg err" id="msg3" role="alert"></div>
+    </div>
+  </section>
+
+  <div class="foot">이 화면과 기록은 이 맥 안에서만 열립니다.</div>
+</div>
+<script src="/brand/cosmos.js" onerror="window.__cosmosFailed=true"></script>
+<script>
+const $ = id => document.getElementById(id);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k.startsWith('on')) e[k] = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  }
+  for (const c of kids) if (c != null) e.append(c);
+  return e;
+}
+async function api(method, url, body) {
+  const r = await fetch(url, {method, headers: body ? {'Content-Type': 'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
+  let j = null;
+  try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error((j && j.detail) || ('요청에 실패했습니다 (' + r.status + ')'));
+  return j;
+}
+let setup = null, selected = null;
+
+function render() {
+  const box = $('provs');
+  box.textContent = '';
+  for (const p of setup.providers) {
+    const can = p.available !== false;
+    const lab = h('label', {class: 'opt' + (selected === p.id ? ' on' : '') + (can ? '' : ' off')});
+    const rb = h('input', {type: 'radio', name: 'prov'});
+    rb.disabled = !can;
+    rb.checked = selected === p.id;
+    rb.onchange = () => { selected = p.id; render(); };
+    const top = h('div', {}, rb, h('span', {class: 'l'}, p.label));
+    if (p.kind === 'detected' && can) top.append(h('span', {class: 'w-tagpill ok'}, '키 확인됨'));
+    if (!can) top.append(h('span', {class: 'w-tagpill'}, p.note || '준비 중'));
+    lab.append(top, h('div', {class: 'd'}, p.detail || ''));
+    if (p.id === 'custom' && selected === 'custom') {
+      const bu = h('input', {class: 'oml-input', id: 'cbase', type: 'text', placeholder: 'https://…/v1', autocomplete: 'off'});
+      const ak = h('input', {class: 'oml-input', id: 'ckey', type: 'password', autocomplete: 'off'});
+      bu.value = render.base || ''; bu.oninput = () => { render.base = bu.value; };
+      ak.value = render.key || ''; ak.oninput = () => { render.key = ak.value; };
+      lab.append(h('div', {class: 'fld oml-field'}, h('span', {class: 'oml-field__label'}, 'Base URL'), bu),
+                 h('div', {class: 'fld oml-field'}, h('span', {class: 'oml-field__label'}, 'API 키'), ak),
+                 h('div', {class: 'note'}, '키는 이 맥의 저장소 밖 파일(권한 600)에만 저장되고 화면에 다시 나오지 않습니다.'));
+    }
+    box.append(lab);
+  }
+  $('connBtn').disabled = !selected;
+}
+
+async function connect() {
+  const btn = $('connBtn'), msg = $('msg1');
+  msg.className = 'msg'; msg.textContent = '연결 확인 중…';
+  btn.disabled = true;
+  const body = {id: selected};
+  if (selected === 'custom') { body.base_url = (render.base || '').trim(); body.api_key = (render.key || '').trim(); }
+  try {
+    const r = await api('POST', '/api/setup/provider', body);
+    render.key = ''; const k = $('ckey'); if (k) k.value = '';
+    msg.className = 'msg ok'; msg.textContent = r.detail || '연결됨';
+    $('c1').classList.add('done');
+    for (const i of document.querySelectorAll('#c1 input')) i.disabled = true;
+    btn.classList.add('hide');
+    scanAll();
+  } catch (e) {
+    msg.className = 'msg err'; msg.textContent = e.message;
+    btn.disabled = false;
+  }
+}
+
+const SRC = [['sessions', '코딩 에이전트 세션'], ['browser', '브라우저 기록'], ['github', 'GitHub'], ['mail', '메일']];
+
+const GRADE_TEXT = {A: '제3자 기록 · 검증 가능', B: '제3자 기록 · 검증 어려움', C: '자기 기록'};
+function gradeBadges(b) {
+  // 서버 문구("A·B · …" 등)에서 등급 글자만 읽고, 고정 문구로 다시 그린다.
+  const head = (b || '').split(/\s/)[0].toUpperCase();
+  const letters = (head.match(/[ABC]/g) || []).filter((x, i, a) => a.indexOf(x) === i);
+  const box = h('span', {class: 'tags'});
+  for (const g of letters) {
+    box.append(h('span', {class: 'oml-badge', 'data-grade': g}, h('b', {class: 'oml-badge__letter'}, g), h('span', {class: 'oml-badge__text'}, GRADE_TEXT[g])));
+  }
+  return box;
+}
+
+function mountCosmos() {
+  try {
+    if (window.__cosmosFailed || !window.OneMoreLineCosmos) return null;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    const st = $('stage');
+    st.classList.remove('hide');
+    st.textContent = '';
+    const c = window.OneMoreLineCosmos.mount(st, {mode: 'first-run'});
+    $('txt').open = false;
+    $('c2').scrollIntoView({block: 'start', behavior: 'auto'});
+    return c;
+  } catch (e) {
+    $('stage').classList.add('hide');
+    $('txt').open = true;
+    return null;
+  }
+}
+function cz(c, fn) {
+  if (!c) return c;
+  try { fn(c); return c; } catch (e) { try { c.destroy(); } catch (e2) {} $('stage').classList.add('hide'); $('txt').open = true; return null; }
+}
+
+async function scanAll() {
+  $('c2').classList.remove('dim');
+  let cosmos = mountCosmos();
+  $('scanHead').textContent = '쌓이는 줄도 몰랐던 기록을 찾고 있습니다';
+  const rows = $('rows'); rows.textContent = '';
+  const els = SRC.map(([id, name]) => {
+    const r = h('div', {class: 'w-row'}, h('span', {class: 'sp'}), h('span', {class: 'nm'}, name), h('span', {class: 'sb'}, '찾는 중…'));
+    rows.append(r); return r;
+  });
+  for (let i = 0; i < SRC.length; i++) {
+    const [id, name] = SRC[i], row = els[i];
+    row.textContent = '';
+    row.className = 'w-row';
+    row.append(h('span', {class: 'sp'}), h('span', {class: 'nm'}, name), h('span', {class: 'sb'}, '찾는 중…'));
+    const prot = id === 'sessions' || id === 'browser';
+    const role = prot ? '몰랐던 기록' : '과정을 확인해 주는 근거';
+    cosmos = cz(cosmos, c => c.addSource({id, label: name, role}));
+    try {
+      const r = await api('POST', '/api/setup/scan', {source: id});
+      row.textContent = '';
+      row.classList.add('fade');
+      row.append(h('span', {class: 'nm'}, r.label || name));
+      const miss = r.needs_connect || !r.found;
+      cosmos = cz(cosmos, c => miss
+        ? c.skipSource(id, {big: '연결 안 됨', sub: r.detail || '나중에 연결할 수 있습니다'})
+        : c.resolveSource(id, Object.assign({big: r.big || '', sub: r.sub || ''}, r.role ? {role: r.role} : {}, r.label ? {label: r.label} : {})));
+      if (miss) {
+        row.append(h('div', {class: 'body'}, h('div', {class: 'sb'}, r.detail || '찾지 못했습니다')), h('span', {class: 'conn'}, '연결하기'));
+      } else {
+        const hi = r.role === '몰랐던 기록';
+        if (hi) row.classList.add('hi');
+        row.append(h('div', {class: 'body'}, h('div', {class: 'big'}, r.big || ''), h('div', {class: 'sb'}, r.sub || '')),
+          h('div', {class: 'tags'}, h('span', {class: 'w-tagpill ' + (hi ? 'star' : 'ok')}, r.role || ''), gradeBadges(r.badge)));
+      }
+    } catch (e) {
+      row.textContent = '';
+      row.append(h('span', {class: 'nm'}, name), h('div', {class: 'body err'}, e.message));
+      cosmos = cz(cosmos, c => c.skipSource(id, {big: '확인하지 못함', sub: e.message}));
+    }
+  }
+  $('scanHead').textContent = '기록 찾기를 마쳤습니다';
+  let inScene = false;
+  if (cosmos) {
+    try {
+      await Promise.race([cosmos.finish({status: '이 맥에 이만큼 남아 있었습니다'}), new Promise(r => setTimeout(r, 6000))]);
+      cosmos.setAction({label: '기록 고르러 가기', onClick: finish});
+      inScene = true;
+    } catch (e) { $('stage').classList.add('hide'); $('txt').open = true; }
+  }
+  $('goBtn').classList.toggle('hide', inScene);   // 주 단추는 한 번에 하나만 보인다
+  $('c3').classList.remove('dim');
+  $('final').classList.remove('hide');
+  $('final').classList.add('fade');
+}
+
+let going = false;
+async function finish() {
+  if (going) return;
+  going = true;
+  const b = $('goBtn'); b.disabled = true;
+  try { await api('POST', '/api/setup/done'); location.href = '/'; }
+  catch (e) { $('msg3').textContent = e.message; b.disabled = false; going = false; }
+}
+
+async function init() {
+  $('connBtn').onclick = connect;
+  $('goBtn').onclick = finish;
+  try {
+    if (new URLSearchParams(location.search).get('reset') === '1') {
+      await api('POST', '/api/setup/reset');
+      history.replaceState(null, '', location.pathname);
+    }
+    setup = await api('GET', '/api/setup');
+  } catch (e) {
+    const ld = $('provLoad'); if (ld) ld.remove();
+    $('msg1').className = 'msg err'; $('msg1').textContent = e.message; return;
+  }
+  const rec = setup.providers.find(p => p.recommended && p.available !== false);
+  selected = setup.selected || (rec && rec.id) || null;
+  const m = setup.models || {};
+  $('models').textContent = '모델 역할: 답변 ' + (m.answer || '-') + ' · 근거 판정 ' + (m.judge || '-') + ' · 문장 쓰기 ' + (m.write || '-');
+  if (setup.onboarded) {
+    const a = h('a', {class: 'skip', href: '/'}, '건너뛰고 화면 1로');
+    $('skipBox').append(a);
+  }
+  render();
+}
+init();
+</script>
+</body>
+</html>
