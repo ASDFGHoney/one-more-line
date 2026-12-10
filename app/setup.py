@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import time
+import urllib.request
 
 from . import catalog, config, llm, sources, tools
 
@@ -71,6 +72,17 @@ def state() -> dict:
         providers.append({"id": f"sub-{name}", "label": PROVIDER_NAMES.get(name, name),
                           "detail": "AutoRAG에 로그인된 제공자(구독 로그인)", "kind": "subscription",
                           "available": False, "recommended": False, "note": "곧 지원"})
+    servers = local_servers()                                # 이 맥의 로컬 모델 서버를 앱이 스스로 찾는다
+    if servers:
+        for n, s in enumerate(servers):
+            providers.append({"id": "local", "key": f"local-{n}", "label": "이 맥의 로컬 모델",
+                              "detail": f"{s['name']} · 모델 {len(s['models'])}개 · 키가 필요 없습니다", "kind": "local",
+                              "available": True, "recommended": False, "note": "",
+                              "base_url": s["base_url"], "models": s["models"]})
+    else:
+        providers.append({"id": "local", "key": "local-0", "label": "이 맥의 로컬 모델",
+                          "detail": "Ollama · LM Studio · llama.cpp", "kind": "local", "available": False,
+                          "recommended": False, "note": "이 맥에서 로컬 모델 서버를 찾지 못했습니다"})
     providers.append({"id": "custom", "label": "API 키 직접 넣기", "detail": "Qwen·OpenAI 호환 Base URL과 키",
                       "kind": "custom", "available": True, "recommended": not providers, "note": ""})
     tools.ensure_cloudflared()                               # 링크 공개 준비: 없으면 뒤에서 받아 둔다
@@ -79,21 +91,64 @@ def state() -> dict:
             "share": tools.share_ready()}
 
 
-def choose(pid: str, base_url: str = "", api_key: str = "") -> str:
+LOCAL_SERVERS = (("Ollama", "http://127.0.0.1:11434/v1"), ("LM Studio", "http://127.0.0.1:1234/v1"),
+                 ("llama.cpp", "http://127.0.0.1:8080/v1"))
+_LOCAL_PREFIX = ("http://127.0.0.1", "http://localhost", "http://[::1]")
+
+
+def _is_local(base_url: str) -> bool:
+    return any(base_url == p or base_url.startswith((p + ":", p + "/")) for p in _LOCAL_PREFIX)
+
+
+def list_models(base_url: str, api_key: str = "", timeout: float = 5.0) -> list[str]:
+    """OpenAI 호환 서버의 /models 에서 모델 이름을 읽는다. 읽지 못하면 빈 목록."""
+    base_url = base_url.strip().rstrip("/")
+    if not base_url.startswith("https://") and not _is_local(base_url):
+        return []
+    try:
+        req = urllib.request.Request(base_url + "/models", headers={"Authorization": f"Bearer {api_key.strip() or 'local'}"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.loads(r.read(2_000_000).decode("utf-8", "replace"))
+        rows = data.get("data") if isinstance(data, dict) else data
+        return [str(m.get("id")) for m in rows or [] if isinstance(m, dict) and m.get("id")][:200]
+    except Exception:
+        return []
+
+
+def local_servers() -> list[dict]:
+    """이 맥에서 응답하는 로컬 모델 서버(Ollama, LM Studio, llama.cpp)와 그 모델 목록."""
+    found = []
+    for name, base in LOCAL_SERVERS:
+        models = list_models(base, timeout=0.5)
+        if models:
+            found.append({"name": name, "base_url": base, "models": models})
+    return found
+
+
+def choose(pid: str, base_url: str = "", api_key: str = "", model: str = "") -> str:
     """제공자를 정하고 실제 호출 한 번으로 연결을 확인한다. 성공 문구를 돌려준다."""
+    before = {r: config.model(r) for r in config.MODEL_DEFAULTS} if config.MODELS_FILE.exists() else None
+    model = model.strip()
     if pid == "qwen-env":
+        config.set_models(None)
         llm.use_env()
     elif pid == "custom-saved":
         if not llm.PROVIDER_FILE.exists():
             raise ValueError("저장해 둔 키가 없습니다.")
         llm.use_file()
-    elif pid == "custom":
-        base_url, api_key = base_url.strip(), api_key.strip()
-        if not base_url.startswith("https://") and not base_url.startswith("http://127.0.0.1"):
-            raise ValueError("Base URL은 https:// 로 시작해야 합니다.")
-        if len(api_key) < 8:
+    elif pid in ("custom", "local"):
+        base_url, api_key = base_url.strip().rstrip("/"), api_key.strip()
+        local = _is_local(base_url)
+        if pid == "local" and not local:
+            raise ValueError("로컬 모델 서버 주소가 아닙니다.")
+        if not base_url.startswith("https://") and not local:
+            raise ValueError("Base URL은 https:// 로 시작해야 합니다(이 맥의 로컬 서버는 http://127.0.0.1 또는 http://localhost).")
+        if len(api_key) < 8 and not local:
             raise ValueError("API 키를 넣어 주세요.")
+        if pid == "local" and not model:
+            raise ValueError("쓸 모델을 골라 주세요.")
         llm.save_provider(base_url, api_key)
+        config.set_models({r: model for r in config.MODEL_DEFAULTS} if model else None)   # 세 역할에 같은 모델
         llm.use_file()
     else:
         raise ValueError("이 제공자는 아직 지원하지 않습니다.")
@@ -101,12 +156,13 @@ def choose(pid: str, base_url: str = "", api_key: str = "") -> str:
     try:
         out = llm.chat(config.MODEL_JUDGE, "한 단어로만 답한다.", "연결 확인입니다. '확인'이라고만 답하세요.", max_tokens=8)
     except Exception as e:  # noqa: BLE001
-        if pid == "custom":
+        if pid in ("custom", "local"):
             llm.forget_provider()
-        raise ValueError(f"연결하지 못했습니다({type(e).__name__}). Base URL과 키, 모델 사용 권한을 확인해 주세요.")
+            config.set_models(before)
+        raise ValueError(f"연결하지 못했습니다({type(e).__name__}). Base URL과 키, 모델 이름과 사용 권한을 확인해 주세요.")
     if not out.strip():
         raise ValueError("모델이 빈 답을 돌려주었습니다. 모델 이름과 권한을 확인해 주세요.")
-    save(provider=pid if pid != "custom" else "custom-saved")
+    save(provider=pid if pid not in ("custom", "local") else "custom-saved")
     return f"연결됨 · {config.MODEL_JUDGE} 응답 {time.time() - t0:.1f}초"
 
 

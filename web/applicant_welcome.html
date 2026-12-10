@@ -119,23 +119,42 @@ function render() {
   const box = $('provs');
   box.textContent = '';
   for (const p of setup.providers) {
-    const can = p.available !== false;
-    const lab = h('label', {class: 'opt' + (selected === p.id ? ' on' : '') + (can ? '' : ' off')});
+    const can = p.available !== false, pk = p.key || p.id;      // 로컬 서버가 여럿이면 key로 가린다
+    const lab = h('label', {class: 'opt' + (selected === pk ? ' on' : '') + (can ? '' : ' off')});
     const rb = h('input', {type: 'radio', name: 'prov'});
     rb.disabled = !can;
-    rb.checked = selected === p.id;
-    rb.onchange = () => { selected = p.id; render(); };
+    rb.checked = selected === pk;
+    rb.onchange = () => { selected = pk; render(); };
     const top = h('div', {}, rb, h('span', {class: 'l'}, p.label));
     if (p.kind === 'detected' && can) top.append(h('span', {class: 'w-tagpill ok'}, '키 확인됨'));
     if (!can) top.append(h('span', {class: 'w-tagpill'}, p.note || '준비 중'));
     lab.append(top, h('div', {class: 'd'}, p.detail || ''));
+    if (p.id === 'local' && can && selected === pk) {         // 이 맥의 로컬 모델: 모델 하나만 고른다
+      const ms = h('select', {class: 'oml-input', id: 'lmodel'}, ...p.models.map(m => h('option', {value: m}, m)));
+      if (render.lmodel && p.models.includes(render.lmodel)) ms.value = render.lmodel;
+      render.lmodel = ms.value; render.lbase = p.base_url;
+      ms.onchange = () => { render.lmodel = ms.value; };
+      lab.append(h('div', {class: 'fld oml-field'}, h('span', {class: 'oml-field__label'}, '모델'), ms),
+                 h('div', {class: 'note'}, '답변·판정·문장 쓰기에 모두 이 모델을 씁니다. 기록이 이 맥 밖으로 나가지 않습니다.'));
+    }
     if (p.id === 'custom' && selected === 'custom') {
       const bu = h('input', {class: 'oml-input', id: 'cbase', type: 'text', placeholder: 'https://…/v1', autocomplete: 'off'});
       const ak = h('input', {class: 'oml-input', id: 'ckey', type: 'password', autocomplete: 'off'});
       bu.value = render.base || ''; bu.oninput = () => { render.base = bu.value; };
       ak.value = render.key || ''; ak.oninput = () => { render.key = ak.value; };
+      const cm = h('select', {class: 'oml-input', id: 'cmodel'}, h('option', {value: ''}, '기본 모델(Qwen 이름)'));
+      const fill = list => { for (const m of list) cm.append(h('option', {value: m}, m)); if (render.cmodel && list.includes(render.cmodel)) cm.value = render.cmodel; };
+      fill(render.cmodels || []);
+      cm.onchange = () => { render.cmodel = cm.value; };
+      const loadModels = async () => {                         // Base URL을 넣으면 그 서버의 모델 목록을 불러 온다
+        if (!bu.value.trim()) return;
+        try { const r = await api('POST', '/api/setup/models', {id: 'custom', base_url: bu.value.trim(), api_key: ak.value.trim()});
+          render.cmodels = r.models || []; while (cm.options.length > 1) cm.remove(1); fill(render.cmodels); } catch (e) {}
+      };
+      bu.onchange = loadModels; ak.onchange = loadModels;
       lab.append(h('div', {class: 'fld oml-field'}, h('span', {class: 'oml-field__label'}, 'Base URL'), bu),
                  h('div', {class: 'fld oml-field'}, h('span', {class: 'oml-field__label'}, 'API 키'), ak),
+                 h('div', {class: 'fld oml-field'}, h('span', {class: 'oml-field__label'}, '모델'), cm),
                  h('div', {class: 'note'}, '키는 이 맥의 저장소 밖 파일(권한 600)에만 저장되고 화면에 다시 나오지 않습니다.'));
     }
     box.append(lab);
@@ -147,8 +166,9 @@ async function connect() {
   const btn = $('connBtn'), msg = $('msg1');
   msg.className = 'msg'; msg.textContent = '연결 확인 중…';
   btn.disabled = true;
-  const body = {id: selected};
-  if (selected === 'custom') { body.base_url = (render.base || '').trim(); body.api_key = (render.key || '').trim(); }
+  const body = {id: selected.startsWith('local') ? 'local' : selected};
+  if (selected === 'custom') { body.base_url = (render.base || '').trim(); body.api_key = (render.key || '').trim(); body.model = render.cmodel || ''; }
+  if (body.id === 'local') { body.base_url = render.lbase || ''; body.model = render.lmodel || ''; }
   try {
     const r = await api('POST', '/api/setup/provider', body);
     render.key = ''; const k = $('ckey'); if (k) k.value = '';

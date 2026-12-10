@@ -52,6 +52,7 @@ class ProviderIn(BaseModel):
     id: str
     base_url: str = ""
     api_key: str = ""
+    model: str = ""
 
 
 class ScanIn(BaseModel):
@@ -66,9 +67,15 @@ def api_setup():
 @app.post("/api/setup/provider")
 def api_setup_provider(body: ProviderIn):
     try:
-        return {"ok": True, "detail": setup.choose(body.id, body.base_url, body.api_key)}
+        return {"ok": True, "detail": setup.choose(body.id, body.base_url, body.api_key, body.model)}
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+@app.post("/api/setup/models")
+def api_setup_models(body: ProviderIn):
+    """넣은 Base URL의 서버가 가진 모델 이름 목록(고르는 데만 쓴다)."""
+    return {"models": setup.list_models(body.base_url, body.api_key)}
 
 
 @app.post("/api/setup/scan")
