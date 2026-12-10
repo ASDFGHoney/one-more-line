@@ -22,7 +22,7 @@
 | 빚기 | **Qwen**: `qwen3.8-flash`가 근거를 판정하고 `qwen4-max`가 문장을 씁니다 |
 | 별 | 당신의 이력서. 덧붙는 문장마다 근거 장면이 달립니다 |
 
-데모 영상: (링크 예정)
+데모 영상: [2분 시연 영상](https://github.com/ASDFGHoney/one-more-line/releases/download/demo/one-more-line-demo.mp4)
 
 ## 왜 만들었나
 
