@@ -16,6 +16,7 @@ import signal
 import subprocess
 import threading
 import time
+import urllib.request
 from datetime import datetime
 
 from . import config
@@ -226,30 +227,55 @@ def _log_text() -> str:
         return ""
 
 
-def _try(via: str, gen: int, wait: float = 40) -> bool:
-    """터널 하나를 띄워 주소가 나오면 True. 실패하면 프로세스를 정리한다."""
+def _answers(url: str, gen: int, wait: float = 25) -> bool:
+    """받은 주소로 채용 담당자 웹이 실제로 열리는지 본다(주소만 나오고 막혀 있는 때가 있다)."""
+    end = time.time() + wait
+    while time.time() < end and gen == _gen:
+        try:
+            req = urllib.request.Request(url + "/", headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                if r.status == 200:
+                    return True
+        except Exception:
+            pass
+        time.sleep(3)
+    return False
+
+
+def _try(via: str, gen: int, wait: float = 40) -> str:
+    """터널 하나를 띄운다. up = 주소가 나왔고 열린다, dead = 주소는 나왔지만 열리지 않는다, fail = 주소를 받지 못했다.
+    up이 아니면 프로세스를 정리한다."""
     p = _spawn(via)
     end = time.time() + wait
     while time.time() < end and gen == _gen:
-        if _URL_RE.search(_log_text()):
-            return True
+        m = _URL_RE.search(_log_text())
+        if m:
+            if _answers(m.group(0), gen):
+                return "up"
+            _kill(p.pid)
+            return "dead"
         if p.poll() is not None:
             break
         time.sleep(1)
     _kill(p.pid)
-    return False
+    return "fail"
 
 
 def _run_tunnel(gen: int) -> None:
-    """cloudflared를 최대 3번(대기 10초·20초) 시도하고, 모두 실패하면 localhost.run으로 넘어간다."""
-    waits, quota = (10, 20), False
+    """cloudflared를 최대 3번(대기 10초·20초) 시도하고, 모두 실패하거나 받은 주소가 열리지 않으면
+    localhost.run으로 넘어간다."""
+    waits, quota, blocked = (10, 20), False, False
     for i in range(3):
         _set_meta(via="cloudflared", phase="trying", attempt=i + 1)
-        if _try("cloudflared", gen):
+        got = _try("cloudflared", gen)
+        if got == "up":
             _set_meta(via="cloudflared", phase="up")
             return
         if gen != _gen:
             return
+        if got == "dead":                                   # 주소는 받았는데 열리지 않는다 → 다시 받아도 같다
+            blocked = True
+            break
         quota = quota or "429" in _log_text()
         if i < 2:
             at = datetime.fromtimestamp(time.time() + waits[i]).strftime("%H:%M:%S")
@@ -258,12 +284,15 @@ def _run_tunnel(gen: int) -> None:
             time.sleep(waits[i])
             if gen != _gen:
                 return
-    _set_meta(via="localhost.run", phase="retry", error="Cloudflare 터널이 계속 실패해 localhost.run으로 바꿔 시도합니다.")
-    if _try("localhost.run", gen):
+    _set_meta(via="localhost.run", phase="retry",
+              error=("Cloudflare 터널 주소가 열리지 않아" if blocked else "Cloudflare 터널이 계속 실패해")
+              + " localhost.run으로 바꿔 시도합니다.")
+    if _try("localhost.run", gen) == "up":
         _set_meta(via="localhost.run", phase="up")
         return
     if gen == _gen:
-        why = "Cloudflare 임시 터널 발급 한도(429)가 풀리지 않았고" if quota else "cloudflared가 연결되지 않았고"
+        why = ("Cloudflare 터널 주소가 열리지 않았고" if blocked else
+               "Cloudflare 임시 터널 발급 한도(429)가 풀리지 않았고" if quota else "cloudflared가 연결되지 않았고")
         _set_meta(via="localhost.run", phase="error",
                   error=f"{why} localhost.run도 연결되지 않았습니다. 잠시 뒤 공개를 다시 시작하거나 네트워크를 바꿔 주세요.")
 
@@ -303,7 +332,7 @@ def tunnel_state() -> tuple[str, str | None, str | None]:
     except OSError:
         age = 0
     m = _URL_RE.search(text)
-    if pid and m:
+    if pid and m and meta.get("phase") == "up":            # 주소가 실제로 열리는 것까지 확인한 뒤에만 보여 준다
         return "up", m.group(0), None
     if meta.get("phase") == "error":
         return "error", None, meta.get("error")
