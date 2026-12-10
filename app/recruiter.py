@@ -267,5 +267,5 @@ async def fit(request: Request, text: str = Form(""), file: UploadFile | None = 
         items.append({"requirement": r, "count": len(picks),
                       "note": note or ("" if picks else "면접에서 확인할 항목으로 표시했습니다."),
                       "sources": [dict(ragview.public_scene(h), n=k + 1) for k, h in enumerate(picks)]})
-    invites.log_access(aff, "공고 맞춤", "요구 항목: " + ", ".join(reqs), any(i["count"] for i in items), _ip(request))
+    invites.log_access(aff, "공고 맞춤", invites.FIT_NOTE, any(i["count"] for i in items), _ip(request))  # 공고 내용은 남기지 않는다
     return {"items": items, "remaining": invites.remaining(aff), "trace": trace.current() or []}

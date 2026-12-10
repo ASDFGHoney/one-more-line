@@ -66,6 +66,16 @@ details.closed > summary{cursor:pointer;color:var(--oml-text-3);font-size:var(--
 /* 링크별 열람 기록 */
 .logrow{display:grid;grid-template-columns:112px 84px minmax(0,1fr) 64px;gap:6px 14px;padding:8px 4px;border-bottom:1px solid var(--oml-line-1);font-size:var(--oml-fs-sm);color:var(--oml-text-2)}
 .logrow .q{color:var(--oml-text-1);overflow-wrap:anywhere}
+.qrow{display:grid;grid-template-columns:112px minmax(0,1fr) 84px;gap:6px 14px;padding:8px 4px;border-bottom:1px solid var(--oml-line-1);font-size:var(--oml-fs-sm);color:var(--oml-text-2)}
+.qrow .q{color:var(--oml-text-1);overflow-wrap:anywhere}
+.qrow .miss{color:var(--oml-warn)}
+.sum{margin:0;color:var(--oml-text-1);line-height:1.6;word-break:keep-all}
+.mtag{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin-left:8px;border:1px solid var(--oml-line-2);border-radius:var(--oml-r-pill);font-size:var(--oml-fs-micro);font-weight:500;color:var(--oml-text-2);vertical-align:2px}
+.missbox{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--oml-warn) 35%,transparent);border-radius:var(--oml-r-3);background:var(--oml-warn-dim)}
+.missbox .links{display:flex;flex-wrap:wrap;gap:8px}
+.missn{display:block;font-size:var(--oml-fs-xs);color:var(--oml-warn);white-space:nowrap}
+.nw{white-space:nowrap}
+.grp{display:flex;flex-direction:column;gap:10px}
 
 #toast{position:fixed;right:16px;bottom:16px;max-width:min(420px,90vw);background:var(--oml-surface-3);color:var(--oml-text-1);border:1px solid var(--oml-line-2);padding:10px 14px;border-radius:var(--oml-r-2);z-index:50}
 #toast.err{color:var(--oml-warn);border-color:var(--oml-warn)}
@@ -78,6 +88,8 @@ details.closed > summary{cursor:pointer;color:var(--oml-text-3);font-size:var(--
   .tr .k{display:inline}
   .logrow{grid-template-columns:1fr 1fr}
   .logrow .q{grid-column:1 / -1}
+  .qrow{grid-template-columns:1fr auto}
+  .qrow .q{grid-column:1 / -1;order:-1}
 }
 @media (max-width:760px){
   .appnav{max-width:none;flex-basis:100%;position:static;height:auto}
@@ -261,7 +273,7 @@ function row(it, live) {
     h('div', null, h('button', {type: 'button', class: 'name', 'aria-expanded': S.sel === it.id ? 'true' : 'false', onclick: () => openLog(it.id)}, it.label)),
     h('div', null, k('만든 날'), when(it.created_at).slice(0, 5)),
     h('div', null, k('만료'), it.status === 'revoked' ? '끊음' : left(it.expires_at)),
-    h('div', null, k('질문'), it.used + ' / ' + it.limit),
+    h('div', null, k('질문'), h('span', {class: 'nw'}, it.used + ' / ' + it.limit), it.missed ? h('span', {class: 'missn', title: '기록에 없음으로 끝난 질문'}, '답 못 한 질문 ' + it.missed) : null),
     h('div', null, k('마지막 열람'), when(it.last_seen)),
     h('div', {class: 'acts'}, live ? [
       h('button', {type: 'button', class: 'oml-btn oml-btn--ghost oml-btn--sm', onclick: async () => {
@@ -288,16 +300,36 @@ function renderList() {
 // ---------- 링크별 열람 기록 ----------
 async function openLog(id) {
   if (S.sel === id) { S.sel = null; S.log = null; render(); return; }
-  S.sel = id; S.log = null; render();
-  try { S.log = (await api('GET', '/api/invites/' + id + '/access')).items || []; } catch (e) { fail(e); S.log = []; }
+  S.sel = id; S.log = null; S.acc = null; S.sum = null; render();
+  try { S.acc = await api('GET', '/api/invites/' + id + '/access'); S.log = S.acc.items || []; } catch (e) { fail(e); S.acc = {}; S.log = []; }
   renderLog();
+  // 요약은 질문이 3개 이상일 때만 서버가 만든다(qwen3.8-flash 한 번, 질문 수가 그대로면 저장해 둔 것)
+  if (((S.acc && S.acc.questions) || []).length >= 3) {
+    S.sum = {loading: true}; renderLog();
+    try { const r = await api('GET', '/api/invites/' + id + '/summary'); if (S.sel === id) S.sum = r; } catch (e) { if (S.sel === id) S.sum = {error: e.message}; }
+    if (S.sel === id) renderLog();
+  }
 }
 function renderLog() {
   const box = $('log'), it = ((S.d && S.d.items) || []).find(i => i.id === S.sel);
   box.hidden = !it;
   if (!it) return;
-  const rows = S.log;
-  clear(box, h('div', {class: 'sec-t'}, it.label + ' · 열람 기록'),
+  const rows = S.log, qs = (S.acc && S.acc.questions) || [], miss = (S.acc && S.acc.unanswered) || [], sm = S.sum;
+  const qrow = q => h('div', {class: 'qrow'}, h('div', null, when(q.ts)), h('div', {class: 'q'}, q.question || ''),
+    h('div', {class: q.found === false ? 'miss' : ''}, q.found === true ? '찾음' : q.found === false ? '기록에 없음' : ''));
+  const curious = qs.length ? h('div', {class: 'grp'},
+    h('div', {class: 'sec-t'}, it.label + ' · 이 회사가 궁금해한 것'),
+    sm && sm.loading ? h('div', {class: 'sub2'}, '질문을 요약하는 중…') : null,
+    sm && sm.summary ? h('p', {class: 'sum'}, sm.summary, h('span', {class: 'mtag'}, '요약 ' + (sm.model || ''))) : null,
+    sm && sm.summary && (sm.trace || []).length ? h('div', {class: 'sub'}, sm.trace.map(s => s.text).join('  /  ')) : null,
+    sm && sm.error ? h('div', {class: 'sub'}, sm.error) : null,
+    h('div', {class: 'tbl'}, qs.map(qrow)),
+    miss.length ? h('div', {class: 'missbox'},
+      h('div', {class: 'sec-t'}, '답하지 못한 질문 ' + miss.length + '개'),
+      h('div', {class: 'tbl'}, miss.map(q => h('div', {class: 'qrow'}, h('div', null, when(q.ts)), h('div', {class: 'q'}, q.question || ''), h('div', null, '')))),
+      h('div', {class: 'sub2'}, '공개한 기록에 이 내용이 없었습니다. 공개 범위를 넓히거나 이력서에 한 줄 더할 수 있는지 보세요.'),
+      h('div', {class: 'links'}, h('a', {class: 'oml-btn oml-btn--sm', href: '/'}, '1. 데이터와 공개 필터'), h('a', {class: 'oml-btn oml-btn--sm', href: '/resume'}, '2. 이력서 다듬기'))) : null) : null;
+  clear(box, curious, h('div', {class: 'sec-t'}, it.label + ' · 열람 기록'),
     rows == null ? h('div', {class: 'sub2'}, '불러오는 중…') :
     !rows.length ? h('div', {class: 'sub2'}, '아직 이 링크로 들어온 사람이 없습니다.') :
     h('div', {class: 'tbl'}, rows.map(r => h('div', {class: 'logrow'},

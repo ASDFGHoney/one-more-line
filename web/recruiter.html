@@ -199,7 +199,7 @@ function showInvite(d) {
   app.appendChild(h("main", "oml-card oml-card--raised rc-entry", [
     h("p", "oml-eyebrow", "AI 활용 기록 열람"),
     h("h1", "oml-h1", "기록에 직접 질문하기"),
-    h("p", "oml-muted", "지원자가 이 링크에 비밀번호도 걸어 두었습니다. 지원자에게 받은 비밀번호를 적어 주세요. 질문 내용은 지원자에게 보입니다."),
+    h("p", "oml-muted", "지원자가 이 링크에 비밀번호도 걸어 두었습니다. 지원자에게 받은 비밀번호를 적어 주세요. 질문 내용은 지원자에게 전달됩니다."),
     form]));
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -230,7 +230,7 @@ function showPasswordEntry() {
   app.appendChild(h("main", "oml-card oml-card--raised rc-entry", [
     h("p", "oml-eyebrow", "AI 활용 기록 열람"),
     h("h1", "oml-h1", "기록에 직접 질문하기"),
-    h("p", "oml-muted", "지원자가 공개한 기록에 직접 질문할 수 있습니다. 질문 내용은 지원자에게 보입니다."),
+    h("p", "oml-muted", "지원자가 공개한 기록에 직접 질문할 수 있습니다. 질문 내용은 지원자에게 전달됩니다."),
     form]));
   function disable(msg) { pw.disabled = af.disabled = go.disabled = true; note.textContent = msg; }
   api("/api/hello").then(function (d) { if (!d.open) disable("아직 공개된 기록이 없습니다."); },
@@ -332,7 +332,7 @@ var chat, qInput, askBtn, limitNote, remainEl;
 function setRemaining(n) {
   if (n == null) return;
   state.remaining = n;
-  remainEl.textContent = "답은 공개된 기록 안에서만 찾습니다. 남은 질문 " + n + "개 · 질문 내용은 지원자에게 보입니다.";
+  remainEl.textContent = "답은 공개된 기록 안에서만 찾습니다. 남은 질문 " + n + "개 · 질문 내용은 지원자에게 전달됩니다.";
 }
 function lock(msg) {
   state.locked = true; limitNote.textContent = msg;
@@ -465,6 +465,7 @@ function showMain(sc) {
     h("header", "rc-head", [
       h("h1", "oml-h1", str(sc.applicant || "지원자") + "의 AI 활용 기록"),
       h("p", "oml-muted", str(sc.role_line) + (sc.role_line ? " · " : "") + "입장 소속: " + str(sc.affiliation)),
+      h("p", "rc-fine", "질문 내용은 지원자에게 전달됩니다. 공고 맞춤 확인에 올린 글의 내용은 전달되지 않습니다."),
       h("div", "rc-tags", tags)]),
     scope,
     h("div", "rc-grid", [buildMain(sc), buildAside()])]));

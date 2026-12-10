@@ -336,7 +336,8 @@ def api_share_delete():
 def api_access(limit: int = 20):
     rows = share.read_access()[-max(1, min(limit, 200)):]
     rows.reverse()
-    return {"items": [{k: r.get(k) for k in ("ts", "affiliation", "kind", "question", "found")} for r in rows]}
+    return {"items": [{k: (invites.FIT_NOTE if k == "question" and r.get("kind") == "공고 맞춤" else r.get(k))
+                       for k in ("ts", "affiliation", "kind", "question", "found")} for r in rows]}
 
 
 # ---------- 이력서 ----------
