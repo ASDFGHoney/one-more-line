@@ -44,7 +44,8 @@ def _autorag_bin() -> str:
     """AutoRAG Agent CLI(@autorag/librarian). 같은 이름의 다른 프로그램과 겹칠 수 있어 흔한 설치 자리를 먼저 본다."""
     if os.environ.get("AUTORAG_BIN"):
         return os.environ["AUTORAG_BIN"]
-    for c in ("/opt/homebrew/bin/autorag", "/usr/local/bin/autorag"):
+    own = SHARE_ROOT / "npm" / "node_modules" / ".bin" / "autorag"      # start.sh가 앱 폴더에 받아 둔 것
+    for c in ("/opt/homebrew/bin/autorag", "/usr/local/bin/autorag", str(own)):
         if os.access(c, os.X_OK):
             return c
     return "/opt/homebrew/bin/autorag"

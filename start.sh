@@ -8,7 +8,7 @@ OPEN=1
 
 # .env의 포트 설정을 읽는다(키 값은 읽지 않는다)
 if [[ -f .env ]]; then
-  for k in APPLICANT_PORT RECRUITER_PORT AUTORAG_BIN; do
+  for k in APPLICANT_PORT RECRUITER_PORT AUTORAG_BIN SHARE_ROOT; do
     if [[ -z "${!k:-}" ]]; then
       v="$(grep -E "^${k}=" .env | tail -1 | cut -d= -f2- | tr -d '"' || true)"
       [[ -n "$v" ]] && export "$k=$v"
@@ -46,11 +46,31 @@ if command -v node >/dev/null 2>&1 && [[ "$(node -p 'process.versions.node.split
   ok "node $(node -v)"
 else miss "Node.js 24 이상이 필요합니다. 설치: brew install node"; fail=1; fi
 
-AR="${AUTORAG_BIN:-/opt/homebrew/bin/autorag}"
-if [[ -x "$AR" ]] && [[ "$("$PY" -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$AR" 2>/dev/null || echo)" == *"@autorag/librarian"* ]]; then
+# AutoRAG Agent CLI: 이 맥에 있으면 그것을 쓰고, 없으면 앱 폴더에 고정한 버전을 받는다
+SHARE="${SHARE_ROOT:-$HOME/.autorag-share}"
+SHARE="${SHARE/#\~/$HOME}"
+AUTORAG_VERSION="2.17.2"
+is_autorag() {
+  [[ -n "$1" && -x "$1" && -n "$PY" ]] &&
+    [[ "$("$PY" -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$1" 2>/dev/null || echo)" == *"@autorag/librarian"* ]]
+}
+AR="${AUTORAG_BIN:-}"
+if [[ -z "$AR" ]]; then
+  for c in /opt/homebrew/bin/autorag /usr/local/bin/autorag "$SHARE/npm/node_modules/.bin/autorag"; do
+    if is_autorag "$c"; then AR="$c"; break; fi
+  done
+fi
+if ! is_autorag "$AR" && [[ $fail == 0 ]] && command -v npm >/dev/null 2>&1; then
+  echo "  [준비] AutoRAG Agent CLI를 앱 폴더에 받습니다(1분쯤 걸립니다)."
+  mkdir -p "$SHARE/npm"
+  if npm install --no-audit --no-fund --prefix "$SHARE/npm" "@autorag/librarian@${AUTORAG_VERSION}" >/dev/null 2>&1; then
+    AR="$SHARE/npm/node_modules/.bin/autorag"
+  fi
+fi
+if is_autorag "$AR"; then
   ok "autorag $("$AR" --version 2>/dev/null | head -1) ($AR)"
 else
-  miss "AutoRAG Agent CLI가 없습니다. 설치: npm install -g @autorag/librarian (다른 경로면 AUTORAG_BIN 지정)"; fail=1
+  miss "AutoRAG Agent CLI를 받지 못했습니다. 네트워크를 확인한 뒤 다시 실행하세요."; fail=1
 fi
 
 if command -v wombat >/dev/null 2>&1; then ok "wombat"
@@ -60,10 +80,9 @@ echo "선택 도구"
 opt() { # 이름 안내
   if command -v "$1" >/dev/null 2>&1; then ok "$1"; else miss "$1 없음: $2 (나머지는 정상 동작)"; fi
 }
-opt cloudflared "공개 링크를 만들 수 없습니다. brew install cloudflared"
-opt gh          "GitHub 출처를 쓸 수 없습니다. brew install gh"
-opt mailcrawl   "메일 출처를 쓸 수 없습니다. npm install -g @nomadamas/mailcrawl"
-opt nogon       "브라우저 기록 출처를 쓸 수 없습니다."
+opt gh          "GitHub 출처를 건너뜁니다. brew install gh"
+opt mailcrawl   "메일 출처를 건너뜁니다. npm install -g @nomadamas/mailcrawl"
+echo "  [안내] 링크 공개에 쓰는 터널 도구는 앱이 스스로 마련합니다."
 
 if [[ $fail == 1 ]]; then echo "필수 도구를 설치한 뒤 다시 실행하세요."; exit 1; fi
 
