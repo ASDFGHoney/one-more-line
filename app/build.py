@@ -17,7 +17,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from . import catalog, config, llm, ragview, redact, sources
+from . import catalog, config, llm, ragview, redact, sources, trace
 
 RAGS_FILE = config.STATE_DIR / "rags.json"
 _lock = threading.RLock()
@@ -198,9 +198,11 @@ def _slug(text: str) -> str:
     return f"{base}-{hashlib.sha1(text.encode()).hexdigest()[:8]}"
 
 
-def _run_autorag(home: Path, args: list[str], timeout: int = 1200) -> tuple[int, str]:
+def _run_autorag(home: Path, args: list[str], timeout: int = 1200, note: str = "") -> tuple[int, str]:
+    t0 = time.time()
     p = subprocess.run([config.AUTORAG_BIN, *args], env=ragview.autorag_env(home), cwd=str(home),
                        capture_output=True, text=True, timeout=timeout)
+    trace.autorag("색인", "autorag " + " ".join(args[:2]), note, time.time() - t0)
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
@@ -239,6 +241,7 @@ def _detect_names(texts: list[str]) -> list[str]:
         return []
     words = [w for w, _ in cands.most_common(150)]
     try:
+        trace.label("타인 이름 고르기")
         res = llm.chat_json(
             config.MODEL_JUDGE,
             "너는 개인정보 가림 도구다. 주어진 한국어 낱말 목록에서 '실제 사람의 이름(성명 또는 이름)'으로 보이는 것만 고른다. "
@@ -299,8 +302,12 @@ def _build(rag_id: str) -> None:
     rag = get_rag(rag_id)
     rule = norm_rule(rag["rule"])
     set_rag(rag_id, status="building")
-    _progress(rag_id, status="building", step="세션 고르기", progress=0.02, message="규칙에 걸린 기록을 고르는 중", error=None)
+    tr = trace.begin()                                       # 실제로 부른 것만 쌓인다(화면에 그대로 보인다)
+    _progress(rag_id, status="building", step="세션 고르기", progress=0.02, message="규칙에 걸린 기록을 고르는 중", error=None,
+              trace=tr, command="wombat 카탈로그(세션 미러)에서 세션 고르기")
+    t0 = time.time()
     public, _ = catalog.select(rule)
+    trace.add("wombat", f"세션 wombat 카탈로그(읽기 전용) · 세션 {len(public):,}개 · {time.time() - t0:.1f}초")
     skip_by_key: dict[str, set[int]] = {}
     for e in rule["excluded_scenes"]:
         skip_by_key.setdefault(e.get("key"), set()).add(e.get("turn"))
@@ -313,7 +320,8 @@ def _build(rag_id: str) -> None:
     home.chmod(0o700)
 
     # 1) 가림 준비: 타인 이름 후보
-    _progress(rag_id, step="가림", progress=0.05, message="타인 이름 후보를 찾는 중")
+    _progress(rag_id, step="가림", progress=0.05, message="타인 이름 후보를 찾는 중",
+              command=f"Qwen · {config.MODEL_JUDGE} 타인 이름 고르기")
     all_turns: dict[str, list[dict]] = {}
     for s in public:
         all_turns[s["key"]] = catalog.get_turns(s["key"])
@@ -322,6 +330,7 @@ def _build(rag_id: str) -> None:
     total: Counter = Counter()
 
     # 2) 세션 → 가린 .md
+    _progress(rag_id, command="가림(키·토큰, 연락처, 경로, 타인 이름) → .md 증거 폴더")
     n_turns, kept_sessions = 0, []
     for i, s in enumerate(public):
         k = _write_session(home, s, all_turns[s["key"]], red, skip_by_key.get(s["key"], set()), total)
@@ -366,6 +375,7 @@ def _build(rag_id: str) -> None:
     # 3-2) 문서 파일: AutoRAG 파서가 읽은 글을 가려서 넣는다(공개용은 지원자가 켠 파일만)
     if "files" in rule["sources"]:
         from .sources import files as files_src
+        _progress(rag_id, command="AutoRAG Agent · autorag lite refresh --method parsed (문서 폴더)")
         files_src.wait(lambda m: _progress(rag_id, step="문서 읽기", message=m))
         on_ids = {it["id"] for it in facts_for(rule, "files")[0] if it["public"]}
         (home / "docs" / "files").mkdir(parents=True, exist_ok=True)
@@ -388,6 +398,9 @@ def _build(rag_id: str) -> None:
             if i % 10 == 0:
                 _progress(rag_id, step="문서 파일", message=f"문서 파일 {i + 1}/{len(todo)}개를 가려서 넣는 중")
         by_source["files"] = n
+        secs = (files_src.status().get("parse") or {}).get("seconds")
+        trace.add("AutoRAG", "문서 파일 AutoRAG Agent · autorag lite refresh --method parsed · "
+                             f"PDF·엑셀·글 파일 {n}개" + (f" · 읽는 데 {secs:.0f}초(앞서 한 번)" if secs else ""))
     (home / "facts.json").write_text(json.dumps(facts_out, ensure_ascii=False), encoding="utf-8")
 
     dates = [s["date"] for s in kept_sessions if s["date"]]
@@ -404,7 +417,8 @@ def _build(rag_id: str) -> None:
     }, ensure_ascii=False), encoding="utf-8")
 
     # 4) 별도 AUTORAG_HOME에서 Lite 색인. 모델 설정은 넣지 않는다.
-    _progress(rag_id, step="색인", progress=0.35, message="AutoRAG Lite 색인을 준비하는 중")
+    _progress(rag_id, step="색인", progress=0.35, message="AutoRAG Lite 색인을 준비하는 중",
+              command="AutoRAG Agent · autorag lite init --search-paths <가린 증거 폴더>")
     docs = home / "docs"
     code, out = _run_autorag(home, ["lite", "init", "--search-paths", str(docs), "--workspace", str(docs),
                                     "--memory-path", str(home / "memory.json"), "--force"], timeout=120)
@@ -424,17 +438,20 @@ def _build(rag_id: str) -> None:
     cfg_path.chmod(0o600)
 
     _progress(rag_id, progress=0.4, message=f"문서 {size / 1048576:.1f}MB를 색인하는 중"
-                                            + ("(희소 모델 + BM25)" if sparse else "(BM25)"))
-    code, out = _run_autorag(home, ["lite", "refresh", "--json"], timeout=3000)
+                                            + ("(희소 모델 + BM25)" if sparse else "(BM25)"),
+              command="AutoRAG Agent · autorag lite refresh --json")
+    note = f"문서 {size / 1048576:.1f}MB · " + ("희소 모델 + BM25" if sparse else "BM25")
+    code, out = _run_autorag(home, ["lite", "refresh", "--json"], timeout=3000, note=note)
     if sparse and _patch_sparse_cpu(home):
         _progress(rag_id, progress=0.45, message="희소 모델을 CPU로 바꿔 다시 색인하는 중")
-        code, out = _run_autorag(home, ["lite", "refresh", "--json"], timeout=3000)
+        code, out = _run_autorag(home, ["lite", "refresh", "--json"], timeout=3000, note=note + " · 희소 모델 CPU")
     if not _minsync_ok(out):
         tail = redact.Redactor().redact(out[-600:])[0]
         raise RuntimeError("AutoRAG 색인 실패: " + tail)
 
     # 5) 검색 확인
-    _progress(rag_id, step="검색 확인", progress=0.85, message="Lite 검색이 되는지 확인하는 중")
+    _progress(rag_id, step="검색 확인", progress=0.85, message="Lite 검색이 되는지 확인하는 중",
+              command="AutoRAG Agent · autorag lite retrieve (검색 확인)")
     probe = ragview.lite_retrieve(home, "테스트 실행 결과 확인", top_k=3)
     if not probe and stats["sessions"]:
         raise RuntimeError("색인은 끝났지만 Lite 검색 결과가 비었습니다")
@@ -442,13 +459,14 @@ def _build(rag_id: str) -> None:
     stats["index"] = "희소 모델 + BM25" if sparse else "BM25"
     stats["docs_mb"] = round(size / 1048576, 1)
     set_rag(rag_id, status="built", stats=stats, built_at=_now())
-    _progress(rag_id, status="built", step="강점 장면 찾기", progress=0.9, message="축별 강점 장면과 추천 질문을 준비하는 중")
+    _progress(rag_id, status="built", step="강점 장면 찾기", progress=0.9, message="축별 강점 장면과 추천 질문을 준비하는 중",
+              command=f"Qwen · {config.MODEL_JUDGE} 강점 분류 · {config.MODEL_WRITE} 추천 질문 · {config.MODEL_ANSWER} 검증")
     try:
         from . import strengths
         strengths.prepare(home)
     except Exception:
         pass
-    _progress(rag_id, status="built", step="완료", progress=1.0,
+    _progress(rag_id, status="built", step="완료", progress=1.0, command="",
               message=f"세션 {stats['sessions']}개 · 다른 출처 {sum(v for k, v in by_source.items() if k != 'sessions')}건")
 
 

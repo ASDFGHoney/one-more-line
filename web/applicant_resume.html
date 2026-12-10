@@ -56,7 +56,8 @@ button{font:inherit}
 .oml-line.is-private::before{display:none}
 .oml-line.is-private svg{position:absolute;left:1px;top:calc(2px + .35em);width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
 .oml-line.rs-echo > .oml-line__text > .rs-echo-base{opacity:.55}
-.oml-line .rs-more{position:absolute;right:0;top:0;opacity:0;height:24px;padding:0 10px;font:500 var(--oml-fs-xs)/1 var(--oml-font-sans);color:var(--oml-paper-ink-2);background:var(--oml-paper);border:1px solid var(--oml-paper-line);border-radius:var(--oml-r-pill);cursor:pointer;transition:opacity var(--oml-t-fast) var(--oml-ease)}
+.oml-line:has(> .rs-more) > .oml-line__text{display:inline}
+.oml-line .rs-more{display:inline-flex;align-items:center;vertical-align:middle;margin:-2px 0 0 8px;white-space:nowrap;opacity:0;height:20px;padding:0 9px;font:500 var(--oml-fs-xs)/1 var(--oml-font-sans);color:var(--oml-paper-ink-2);background:var(--oml-paper);border:1px solid var(--oml-paper-line);border-radius:var(--oml-r-pill);cursor:pointer;transition:opacity var(--oml-t-fast) var(--oml-ease)}
 .oml-line .rs-more:hover{color:var(--oml-paper-ink);border-color:var(--oml-paper-ink-2)}
 .oml-line .rs-more:focus-visible{box-shadow:0 0 0 2px var(--oml-paper),0 0 0 4px var(--oml-paper-add)}
 .oml-line .rs-more:disabled{cursor:default}
@@ -90,14 +91,13 @@ button{font:inherit}
 .oml-suggest-card__ev{margin-top:0}
 .oml-suggest-card__ev > span:first-child{min-width:0;overflow-wrap:anywhere}
 /* 레일에서 다른 카드와 겹칠 자리면 제 줄 바로 아래로 내린다 (theme.css의 좁은 틀 모양과 같다) */
-[data-surface] .oml-line .oml-suggest-card.is-inline{--_fold:translateY(-10px) scaleY(.5);position:relative;top:auto;left:auto;width:auto;max-width:440px;margin:12px 0 8px}
-[data-surface] .oml-line .oml-suggest-card.is-inline::before{left:9px;right:auto;top:-13px;width:1px;height:12px;background:var(--oml-paper-add)}
-[data-surface] .oml-line .oml-suggest-card.is-inline::after{display:none}
 
 /* 근거 장면 / 펼침 */
 details.rs-ev > summary{cursor:pointer;color:var(--oml-accent);font-size:var(--oml-fs-xs);padding:2px 0;border-radius:var(--oml-r-1)}
 details.rs-ev[open] > summary{margin-bottom:8px}
 details.rs-ev > .oml-scene{margin-bottom:8px}
+.rs-trace{margin:8px 0 0;font-family:var(--oml-font-mono);font-size:var(--oml-fs-xs);color:var(--oml-text-3);overflow-wrap:anywhere}
+details.rs-trace > summary{cursor:pointer;padding:2px 0}
 .oml-scene .oml-turn__text{white-space:pre-wrap;overflow-wrap:anywhere}
 .oml-scene .rs-ctx{margin:var(--oml-sp-2) 0}
 .oml-scene .rs-ctx > summary{cursor:pointer;color:var(--oml-accent);font-size:var(--oml-fs-xs)}
@@ -363,6 +363,21 @@ function evDetails(evs, label){
   d.addEventListener('toggle', layoutRail);
   return d;
 }
+// 실제 호출 기록(서버가 붙인 trace). 없으면 null.
+function traceSteps(trace){
+  return (Array.isArray(trace) ? trace : []).filter(function(s){ return s && typeof s.text === 'string' && s.text; });
+}
+function traceDetails(trace){
+  var steps = traceSteps(trace);
+  if (!steps.length) return null;
+  var tools = [];
+  steps.forEach(function(s){ var n = s.tool === 'AutoRAG' ? 'AutoRAG Agent' : String(s.tool || ''); if (n && tools.indexOf(n) < 0) tools.push(n); });
+  var d = h('details', 'rs-trace');
+  d.appendChild(h('summary', '', ['실제 호출 ' + steps.length + '건'].concat(tools).join(' · ')));
+  steps.forEach(function(s){ d.appendChild(h('div', '', s.text)); });
+  d.addEventListener('toggle', layoutRail);
+  return d;
+}
 function evRow(ev){
   var row = h('div', 'oml-suggest-card__ev');
   var left = h('span', '', [evSource(ev), ''].filter(Boolean).join(' · '));
@@ -458,6 +473,7 @@ function proposalCard(p, li){
   if (p.reason) el.appendChild(h('p', 'rs-reason', p.reason));
   if (p.cross) el.appendChild(h('p', 'rs-cross', p.cross));
   var d = evDetails(evs, evs.length > 1 ? '근거 ' + evs.length + '곳 모두 보기' : '근거 전체 보기'); if (d) el.appendChild(d);
+  var td = traceDetails(p.trace); if (td) el.appendChild(td);
   if (S.perr[p.id]) el.appendChild(h('p', 'rs-perr', S.perr[p.id]));
   var acts = h('div', 'oml-suggest-card__actions');
   if (editing) {
@@ -603,20 +619,25 @@ function renderSheet(stage){
 }
 
 // ---------- 오른쪽 레일 배치 ----------
-// 레일에서 카드가 서로 겹칠 자리면 그 카드는 제 줄 바로 아래(.is-inline)에 놓는다.
+// 레일에서 카드가 서로 겹칠 자리면 그 카드를 레일 안에서 아래로 민다(--_shift). 종이의 글은 가리지 않는다.
 function layoutRail(){
   var rv = document.querySelector('.oml-review');
   if (!rv) return;
   var sheet = rv.querySelector('.oml-sheet');
   var cards = rv.querySelectorAll('.oml-line[data-state="proposed"] .oml-suggest-card');
-  Array.prototype.forEach.call(cards, function(c){ c.classList.remove('is-inline'); });
+  Array.prototype.forEach.call(cards, function(c){ c.style.removeProperty('--_shift'); });
+  if (sheet) sheet.style.marginBottom = '';
   if (!sheet || sheet.getAttribute('data-view') === 'final' || rv.clientWidth < 1080) return;
   var base = sheet.getBoundingClientRect().top, lastBottom = -1e9;
   Array.prototype.forEach.call(cards, function(c){
     var top = c.parentNode.getBoundingClientRect().top - base - 10;
-    if (top >= lastBottom + 12) lastBottom = top + c.offsetHeight;
-    else c.classList.add('is-inline');
+    var shift = Math.max(0, Math.ceil(lastBottom + 12 - top));
+    if (shift) c.style.setProperty('--_shift', shift + 'px');
+    lastBottom = top + shift + c.offsetHeight;
   });
+  // 밀린 카드가 종이 아래로 내려가면 그만큼 아래 여백을 둔다.
+  var over = Math.ceil(lastBottom - sheet.offsetHeight);
+  if (over > 0) sheet.style.marginBottom = over + 'px';
 }
 var layoutQueued = false;
 function queueLayout(){
@@ -674,6 +695,7 @@ function renderToolbar(){
   var sg = S.suggest || {};
   if (sg.status === 'running') {
     st.appendChild(h('span', '', sg.message || '기록에서 찾는 중…'));
+    if (typeof sg.command === 'string' && sg.command) st.appendChild(h('span', 'oml-mono', '· ' + sg.command));
     if (sg.total) {
       var pr = document.createElement('progress'); pr.max = sg.total; pr.value = sg.done || 0; st.appendChild(pr);
       st.appendChild(h('span', 'oml-mono', (sg.done || 0) + '/' + sg.total));
@@ -887,6 +909,11 @@ function renderReply(res, ctx){
   var cap = '에이전트 · 기록 ' + (res.found_count == null ? 0 : res.found_count) + '곳을 찾음';
   var blocked = cand && cand.allowed === false;
   var a = agentWrap(cap, blocked), b = a.body;
+  var tsteps = traceSteps(res.trace);
+  if (tsteps.length) {
+    var tl = h('div', 'rs-trace oml-mono', tsteps.map(function(s){ return s.text; }).join('  /  '));
+    a.wrap.appendChild(tl);
+  }
   if (blocked) {
     b.appendChild(h('div', 'rs-strong', '이 문장은 넣을 수 없습니다'));
     var q = h('div', 'rs-pre'); fill(q, '“' + (cand.sentence || '') + '”'); b.appendChild(q);

@@ -9,10 +9,11 @@ import json
 import os
 import re
 import subprocess
+import time
 from functools import lru_cache
 from pathlib import Path
 
-from . import config
+from . import config, trace
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_.\-]{1,120}$")
 _TURN_IN_SECTION = re.compile(r"대화 (\d+)")
@@ -186,6 +187,7 @@ def lite_retrieve(home: Path, query: str, top_k: int = 6, with_turns: bool = Fal
     query = clean_query(query)
     if not query or not (home / "config.json").exists():
         return []
+    t0 = time.time()
     try:
         p = subprocess.run(
             [config.AUTORAG_BIN, "lite", "retrieve", query, "--top-k", str(top_k * 2 + 4), "--json"],
@@ -194,6 +196,7 @@ def lite_retrieve(home: Path, query: str, top_k: int = 6, with_turns: bool = Fal
         data = json.loads(p.stdout)
     except Exception:
         return []
+    trace.autorag("검색", "autorag lite retrieve", f"조각 {len(data.get('results') or [])}개", time.time() - t0)
     docs = (home / "docs").resolve()
     out, seen = [], set(avoid or ())
     for rank, r in enumerate(data.get("results") or []):

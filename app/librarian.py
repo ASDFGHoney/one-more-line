@@ -6,7 +6,9 @@ import os
 import subprocess
 from pathlib import Path
 
-from . import config, llm, ragview
+import time
+
+from . import config, llm, ragview, trace
 
 MAX_CHARS = 2500
 
@@ -59,10 +61,13 @@ def search(home: Path, question: str, timeout: int = 150) -> str:
             return ""
         env = ragview.autorag_env(home, _config_path(home, base))
         env["OPENAI_API_KEY"] = key
+        t0 = time.time()
         p = subprocess.run([config.AUTORAG_BIN, "search", q, "--json", "--permission-mode", "readonly"],
                            env=env, cwd=str(home), capture_output=True, text=True, timeout=timeout)
         if p.returncode != 0:
             return ""
-        return _parse(p.stdout)[:MAX_CHARS]
+        text = _parse(p.stdout)[:MAX_CHARS]
+        trace.autorag("사서", "autorag search", f"사서 모델 {config.MODEL_JUDGE} · 조사 결과 {len(text):,}자", time.time() - t0)
+        return text
     except Exception:
         return ""

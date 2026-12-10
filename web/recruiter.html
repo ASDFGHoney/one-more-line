@@ -29,6 +29,9 @@ body{margin:0}
 .rc-sugs{display:flex;flex-wrap:wrap;gap:var(--oml-sp-2)}
 .rc-sugs .oml-btn{height:auto;min-height:36px;padding:8px 14px;white-space:normal;text-align:left;line-height:1.4}
 .rc-fine{font-size:var(--oml-fs-xs);color:var(--oml-text-3);margin:0}
+.rc-trace{margin:0;font-family:var(--oml-font-mono);font-size:var(--oml-fs-xs);color:var(--oml-text-3);overflow-wrap:anywhere}
+.rc-trace summary{cursor:pointer}
+.rc-trace div{padding-left:var(--oml-sp-3)}
 .rc-error{font-size:var(--oml-fs-sm);color:var(--oml-danger);overflow-wrap:anywhere;margin:0}
 .rc-qa-card{display:flex;flex-direction:column;gap:var(--oml-sp-3);padding:var(--oml-sp-4) var(--oml-sp-5);max-width:760px;box-sizing:border-box}
 .rc-qa-card h2,.rc-qa-card p{margin:0}
@@ -115,6 +118,16 @@ function addText(parent, str) {
   if (last < str.length) parent.appendChild(document.createTextNode(str.slice(last)));
 }
 function str(v) { return v == null ? "" : String(v); }
+// real call trace from the server; null when missing or empty
+function traceBlock(trace) {
+  var steps = (Array.isArray(trace) ? trace : []).filter(function (s) { return s && str(s.text); });
+  if (!steps.length) return null;
+  var tools = [];
+  steps.forEach(function (s) { var t = str(s.tool); if (t === "AutoRAG") t = "AutoRAG Agent"; if (t && tools.indexOf(t) < 0) tools.push(t); });
+  var d = h("details", "rc-trace", h("summary", null, "실제 호출 " + steps.length + "건" + (tools.length ? " · " + tools.join(" · ") : "")), { open: "" });
+  steps.forEach(function (s) { d.appendChild(h("div", null, str(s.text))); });
+  return d;
+}
 function mmdd(d) { d = str(d); return d.length >= 10 ? d.slice(5, 10) : d; }
 function btn(label, cls, fn) {
   var b = h("button", cls, label, { type: "button" });
@@ -311,6 +324,7 @@ function ask(q) {
       if (d.cross) qa.appendChild(h("p", "rc-cross", str(d.cross)));
       if (srcs.length) qa.appendChild(sourcesBlock(srcs));
     }
+    var tr = traceBlock(d.trace); if (tr) qa.appendChild(tr);
     qa.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }).catch(function (e) { p.done(); handleErr(qa, e); }).then(function () { setBusy(false); });
 }
@@ -336,6 +350,7 @@ function interview() {
         h("p", "oml-muted", str(x.basis)),
         x.source ? srcCard(x.source) : null]);
     })));
+    var tr = traceBlock(d.trace); if (tr) card.appendChild(tr);
     card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }).catch(function (e) { p.done(); handleErr(card, e); }).then(function () { setBusy(false); });
 }
@@ -367,6 +382,7 @@ function fit(ui) {
         it.note ? h("p", null, str(it.note)) : null,
         n > 0 && srcs.length ? sourcesBlock(srcs) : null]));
     });
+    var tr = traceBlock(d.trace); if (tr) ui.out.appendChild(tr);
   }).catch(function (e) {
     clearInterval(iv); ui.out.textContent = "";
     if (e.status === 429) lock(e.message);

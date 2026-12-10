@@ -2,16 +2,17 @@
 
 ## 무드
 
-맥 속에 숨겨진 우주다. 깊은 남색에 가까운 검정 위에 아무도 몰랐던 먼지가 떠 있고, 그 가운데 필요한 먼지만 궤도를 그리며 감겨 들어 별 하나에 붙는다. 별은 지원자다. 빛은 은빛과 옅은 푸른빛 한 가지뿐이고, 한 화면에서 빛나는 것은 하나만 둔다. 선은 금속 수평선처럼 가늘고 가운데가 가장 밝다. 네온, 무지개 그라데이션, 두꺼운 유리 효과는 쓰지 않는다. 지원자 앱은 그 우주의 안쪽(어둡고 사적인 면)이고, 채용 담당자 웹은 같은 별빛이 닿은 바깥쪽(차가운 흰 종이와 남색 잉크)이다. 이력서는 두 면 모두에서 가장 밝은 종이로 놓인다. 이력서가 별의 몸이고, 수정 제안은 그 별에 붙으러 오는 먼지다.
+우주는 오프닝(`cosmos.js`)에만 있다. 깊은 남색 위에 먼지가 감겨 들어 별 하나에 붙는 장면은 앱을 열 때 한 번 보이고, 그 뒤의 본문 화면은 차분한 작업 도구다. 면은 단색, 선은 1px 한 가지, 그림자와 빛 번짐은 쓰지 않는다(떠 있는 대화 상자와 알림에만 옅은 그림자 한 단계). 강조색은 낮은 채도의 푸른색 한 가지이고 주 단추, 고른 것, 배지에만 쓴다. 지원자 앱은 어두운 면(검정보다 한 단계 올린 바탕, 흰색보다 한 단계 낮춘 글자), 채용 담당자 웹은 같은 체계의 밝은 면이다. 이력서는 두 면 모두에서 밝은 종이로 놓인다.
 
-한 줄로: **어두운 금속 수평선 위, 먼지가 감겨 붙어 밝아지는 별 하나.**
+한 줄로: **오프닝은 별 하나, 본문은 평평한 작업 도구.**
 
 ## 파일
 
 | 파일 | 쓰임 |
 | --- | --- |
 | `cosmos.js` | 오프닝 로딩. Canvas 2D, 의존성 없음, 네트워크 없음 |
-| `theme.css` | 토큰(CSS 변수), 공통 부품(`oml-*`), 기존 화면에 입히는 층 |
+| `theme.css` | 토큰(CSS 변수), 공통 부품(`oml-*`), 기존 화면에 입히는 층. 글꼴도 여기서 싣는다 |
+| `PretendardVariable.woff2`, `Pretendard-LICENSE.txt` | 화면 글꼴(Pretendard 1.3.9, SIL OFL 1.1). `/brand/PretendardVariable.woff2`로 나간다 |
 | `icon.svg`, `icon-1024.png` | 앱 아이콘. `.icns`는 PNG에서 만든다 |
 | `demo.html` | 로딩 두 가지와 모든 부품을 한 장에서 본다. 파일로 바로 열린다 |
 
@@ -65,50 +66,45 @@ c.destroy();        // 캔버스·관찰자·타이머를 모두 정리한다
 
 | 토큰 | 지원자 앱 | 채용 담당자 웹 | 쓰임 |
 | --- | --- | --- | --- |
-| `--oml-bg-0` | `#010206` | `#E6EAF2` | 가장 깊은 바탕 |
-| `--oml-bg-1` | `#05070D` | `#F3F5F9` | 화면 바탕 |
-| `--oml-bg-2` | `#0A0E18` | `#FAFBFD` | 한 층 올라온 구역 |
-| `--oml-surface-1` | `#0E1320` | `#FFFFFF` | 카드 |
-| `--oml-surface-2` | `#141A2A` | `#F6F8FB` | 카드 안의 카드, 입력 |
-| `--oml-surface-3` | `#1B2236` | `#EDF1F7` | 올려놓았을 때 |
-| `--oml-line-1` / `-2` / `-3` | 푸른 흰색 10% / 18% / 36% | 남색 10% / 18% / 46% | 선. `-3`은 금속 수평선 |
-| `--oml-text-1` | `#EEF2FB` (17:1) | `#0B1020` (17:1) | 본문 |
-| `--oml-text-2` | `#B4BED4` (10:1) | `#3A4560` (9:1) | 보조 |
-| `--oml-text-3` | `#8793AD` (6:1) | `#5A6680` (5.4:1) | 설명·메타 |
-| `--oml-accent` | `#A9C4FF` | `#2747A6` | 별빛. 강조, 주 단추, 고른 것 |
-| `--oml-accent-strong` | `#D6E4FF` | `#1A3382` | 더 센 강조 |
-| `--oml-accent-ink` | `#060A14` | `#FFFFFF` | 강조색 위의 글자 |
-| `--oml-ok` / `--oml-warn` / `--oml-danger` / `--oml-neutral` | `#7FD6B2` / `#E8C07A` / `#F09A8C` / `#9AA6C0` | `#17694A` / `#865509` / `#A33A2B` / `#4C5872` | 상태색. 각각 `-dim`(옅은 바탕)이 있다 |
-| `--oml-paper` / `--oml-paper-ink` / `--oml-paper-ink-2` | `#EEF1F7` / `#10141F` / `#48526A` | 같음 | 이력서 종이와 그 위의 글자 |
-| `--oml-paper-add` / `--oml-paper-add-bg` | `#2747A6` / 9% | 같음 | 더해질 문장 |
+| `--oml-bg-0` | `#17191D` | `#E8EAED` | 왼쪽 메뉴, 가장 깊은 바탕 |
+| `--oml-bg-1` | `#1B1D22` | `#F1F2F4` | 화면 바탕 |
+| `--oml-bg-2` | `#1F2227` | `#F6F7F8` | 한 층 올라온 구역 |
+| `--oml-surface-1` | `#22252B` | `#FAFAFB` | 카드 |
+| `--oml-surface-2` | `#282B32` | `#F3F4F6` | 카드 안의 카드, 입력 |
+| `--oml-surface-3` | `#2F333B` | `#EAECEF` | 올려놓았을 때 |
+| `--oml-line-1` / `-2` / `-3` | 흰색 9% / 15% / 28% | 먹색 10% / 17% / 34% | 선 |
+| `--oml-text-1` | `#D8DBE2` (12:1) | `#262A32` (13:1) | 본문 |
+| `--oml-text-2` | `#ABB1BD` (7.8:1) | `#4B5260` (7:1) | 보조 |
+| `--oml-text-3` | `#8D94A2` (카드 위 5:1) | `#636A78` (4.9:1) | 설명·메타 |
+| `--oml-accent` | `#96AACF` | `#3D5892` | 강조. 주 단추, 고른 것, 배지 |
+| `--oml-accent-strong` | `#A9BADA` | `#314978` | 주 단추에 올렸을 때 |
+| `--oml-accent-ink` | `#171A20` | `#FAFAFB` | 강조색 위의 글자 |
+| `--oml-ok` / `--oml-warn` / `--oml-danger` / `--oml-neutral` | `#8DBFA9` / `#CDB282` / `#D79C93` / `#9BA1AE` | `#2F6A53` / `#775719` / `#96473B` / `#555C6A` | 상태색. 각각 `-dim`(옅은 바탕)이 있다 |
+| `--oml-paper` / `--oml-paper-ink` / `--oml-paper-ink-2` | `#E4E6EA` / `#24272E` / `#515764` | 같음 | 이력서 종이와 그 위의 글자 |
+| `--oml-paper-add` / `--oml-paper-add-bg` | `#36508A` / 9% | 같음 | 더해질 문장 |
 
-대비는 같은 면의 바탕·표면 위에서 잰 값이다. 본문에는 `text-1`·`text-2`만, `text-3`은 설명과 메타에만 쓴다.
+대비는 같은 면의 바탕·표면 위에서 잰 값이다. 모든 글자색이 4.5:1을 넘는다. 본문에는 `text-1`·`text-2`만, `text-3`은 설명과 메타에만 쓴다.
 
 ### 글꼴
 
+글꼴은 Pretendard 하나다. `theme.css`가 같은 폴더의 `PretendardVariable.woff2`를 `@font-face`로 싣기 때문에 인터넷 없이도 뜬다. 문서 `<head>`에는 미리 불러오는 줄만 둔다.
+
 ```html
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="/brand/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 ```
 
-| 토큰 | 글꼴 | 오프라인 대체 | 쓰임 |
-| --- | --- | --- | --- |
-| `--oml-font-sans` | IBM Plex Sans KR | Apple SD Gothic Neo | 본문, 화면 글자 |
-| `--oml-font-display` | Instrument Serif + Noto Serif KR | Nanum Myeongjo, Georgia | 워드마크, 화면 제목 |
-| `--oml-font-serif` | Noto Serif KR | Nanum Myeongjo | 인용, 이력서 제목 |
-| `--oml-font-mono` | IBM Plex Mono | SF Mono, Menlo | 대화 번호, 날짜, 점수 |
-
-`theme.css`는 글꼴을 직접 불러오지 않는다. 링크가 실패해도 화면이 멈추지 않고 시스템 글꼴로 내려간다.
+`--oml-font-sans`는 `"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif`이다. `--oml-font-display`·`-serif`·`-mono`는 이름만 남아 같은 글꼴을 가리킨다(제목용 글꼴, 세리프, 고정폭 글꼴을 따로 쓰지 않는다). 숫자는 `tabular-nums`, 굵기는 400과 600 위주, 자간을 넓힌 꼬리표는 쓰지 않는다.
 
 ### 크기·간격·모서리·빛
 
 | 종류 | 토큰 |
 | --- | --- |
-| 글자 크기 | `--oml-fs-micro` 11 · `-xs` 12 · `-sm` 13 · `-base` 14 · `-md` 16 · `-lg` 20 · `-xl` 26 · `-2xl` 34 · `-3xl` 48 |
-| 줄 높이 | `--oml-lh-tight` 1.25 · `-base` 1.6 · `-read` 1.78(긴 글) |
+| 글자 크기 | `--oml-fs-micro` 11 · `-xs` 12 · `-sm` 13 · `-base` 14 · `-md` 16 · `-lg` 20 · `-xl` 22 · `-2xl` 28 · `-3xl` 36 |
+| 줄 높이 | `--oml-lh-tight` 1.25 · `-base` 1.6 · `-read` 1.6 |
 | 간격 | `--oml-sp-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 24 · `-6` 32 · `-7` 48 · `-8` 72 |
 | 모서리 | `--oml-r-1` 4 · `-2` 8 · `-3` 12 · `-pill` |
-| 그림자 | `--oml-shadow-1`(카드) · `--oml-shadow-2`(떠 있는 것) |
-| 빛 번짐 | `--oml-glow-1`(주 단추에 올렸을 때) · `--oml-glow-2`(화면에서 단 하나의 주인공) |
+| 그림자 | `--oml-shadow-1`은 없음 · `--oml-shadow-2`는 떠 있는 것(대화 상자, 알림)에만 옅게 |
+| 빛 번짐 | 쓰지 않는다. `--oml-glow-1`·`-2`는 이름만 남아 있고 값은 투명이다 |
 | 초점 | `--oml-focus` (`box-shadow`로 쓴다) |
 | 움직임 | `--oml-ease` · `--oml-t-fast` 160ms · `-base` 320ms · `-slow` 700ms |
 
@@ -123,7 +119,7 @@ c.destroy();        // 캔버스·관찰자·타이머를 모두 정리한다
 | 단추 | `.oml-btn` + `--primary` `--ghost` `--quiet` `--sm`(28px) `--lg`(44px) | 주 단추는 화면에 하나. 올리면 `--oml-glow-1` |
 | 입력 | `.oml-input` `.oml-textarea` `.oml-field`(`__label` `__hint`) `.oml-ask`(입력+단추 한 줄) | |
 | 카드 | `.oml-card` `.oml-card--raised` | |
-| 수평선 | `.oml-horizon` `.oml-horizon--lit` | 가운데가 밝은 1px 선. `--lit`은 화면에 하나 |
+| 구분선 | `.oml-horizon` `.oml-horizon--lit` | 1px 단색 선. `--lit`은 한 단계 진하다 |
 | 윗띠 | `.oml-topband`(+ `data-surface="applicant"`) `.oml-wordmark` `.oml-star` | 채용 담당자 웹 맨 위의 어두운 띠. 같은 제품임을 알리는 자리 |
 | 둘 중 하나 | `.oml-seg` > `button[aria-pressed]` | |
 | 신뢰도 배지 | `.oml-badge[data-grade="A"\|"B"\|"C"]` > `b.oml-badge__letter` + `span.oml-badge__text`, `.oml-badge--sm` | A 채운 칩·꽉 찬 원 / B 실선 테두리·반 찬 원 / C 점선 테두리·빈 원. `--sm`은 글자를 숨기므로 `role="img"`와 `aria-label`을 단다 |
@@ -176,7 +172,7 @@ JS가 할 일은 속성 바꾸기뿐이다. 움직임은 CSS가 한다.
 | 순간 | JS | 보이는 것 |
 | --- | --- | --- |
 | 제안이 뜬다 | 없음(`data-state="proposed"`로 그리면 된다) | 먼지 세 알이 짧은 곡선으로 날아와 줄 왼쪽에 내려앉고, 카드와 더해질 글자가 떠오른다 |
-| 받기 | 줄에 `.is-landing`을 붙이고 900ms 뒤(움직임 줄이기면 200ms) 떼면서 `data-state="accepted"` | 먼지가 글자 속으로 감겨 들고, 더해진 구절 위로 가는 빛이 한 번 지나가고, 푸른 글자가 본문 색으로 가라앉고, 카드가 줄 쪽으로 접힌다. 로딩에서 먼지가 별에 붙는 것과 같은 움직임이다 |
+| 받기 | 줄에 `.is-landing`을 붙이고 900ms 뒤(움직임 줄이기면 200ms) 떼면서 `data-state="accepted"` | 먼지가 글자 속으로 감겨 들고, 더해진 구절의 바탕색이 한 번 짙어졌다 가라앉고, 푸른 글자가 본문 색으로 가라앉고, 카드가 줄 쪽으로 접힌다. 로딩에서 먼지가 별에 붙는 것과 같은 움직임이다 |
 | 넘기기 | `.is-skipping` → 360ms 뒤 `data-state="skipped"` | 더해질 글자와 카드가 흐려지며 사라진다 |
 | 변화 보기 / 최종 본문만 | `.oml-sheet`의 `data-view`를 `diff` / `final`로, 두 단추의 `aria-pressed` | `diff`는 받은 구절에 옅은 밑줄이 남고, `final`은 표시 없이 본문만(받지 않은 제안은 숨는다) |
 
@@ -268,7 +264,7 @@ PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core node scripts/export_hero.m
 
 ## 주의할 점
 
-- **빛은 하나만.** `--oml-glow-2`는 한 화면에 한 곳에만 쓴다. 카드마다 빛을 두르면 별이 묻힌다.
+- **본문 화면은 평평하게.** 그라데이션, 빛 번짐, 겹친 그림자, 유리 효과를 쓰지 않는다. 그런 것은 오프닝(`cosmos.js`) 안에만 있다.
 - **색만으로 구분하지 않는다.** 신뢰도 배지는 글자(A/B/C)·테두리 모양(채움/실선/점선)·기호가 함께 다르다. 근거 판정은 숫자와 "근거 충분/근거 부족" 글자가 함께 나온다.
 - **고정된 말.** 배지 "A 제3자 기록 · 검증 가능 / B 제3자 기록 · 검증 어려움 / C 자기 기록", 평가 축 "지시하기 · 검증하기 · 바로잡기 · 이해하고 배우기", 근거 판정 기준선 0.70은 바꾸지 않는다.
 - **이력서 종이 위에서는 종이 토큰을 쓴다.** `--oml-text-*`는 어두운 면용이라 종이 위에서는 읽히지 않는다.

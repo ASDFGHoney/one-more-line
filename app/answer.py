@@ -5,7 +5,7 @@ RAG를 만들 때 추천 질문이 실제로 답이 나오는지 확인하는 �
 """
 from __future__ import annotations
 
-from . import config, llm, ragview, redact
+from . import config, llm, ragview, redact, trace
 
 ANSWER_SYSTEM = (
     "너는 한 지원자의 공개 기록에 대한 질문에 답하는 안내자다. 도구는 없다. <기록>에 든 발췌만 근거로 쓴다.\n"
@@ -29,9 +29,11 @@ def _listing(hits: list[dict]) -> str:
 
 
 def answer(home, question: str) -> dict:
+    tr = trace.begin()                                       # 실제로 부른 것만 쌓인다(화면에 그대로 보인다)
     hits = ragview.lite_retrieve(home, question, top_k=6)
     if not hits:
-        return {"found": False, "answer": "공개된 기록에서 관련된 내용을 찾지 못했습니다.", "sources": [], "cross": None}
+        return {"found": False, "answer": "공개된 기록에서 관련된 내용을 찾지 못했습니다.", "sources": [], "cross": None,
+                "trace": tr}
     res = llm.chat_json(config.MODEL_ANSWER, ANSWER_SYSTEM,
                         f"<기록>\n{_listing(hits)}\n</기록>\n\n<질문>{question}</질문>", max_tokens=500) or {}
     used = []
@@ -44,8 +46,8 @@ def answer(home, question: str) -> dict:
     text = str(res.get("answer") or "").strip()
     if not res.get("found") or not used or not text:
         return {"found": False, "answer": text or "공개된 기록에는 이 질문에 답할 내용이 없습니다.",
-                "sources": [], "cross": None}
+                "sources": [], "cross": None, "trace": tr}
     used = used[:3]
     return {"found": True, "answer": text,
             "sources": [dict(ragview.public_scene(h), n=i + 1) for i, h in enumerate(used)],
-            "cross": ragview.cross_note(used)}
+            "cross": ragview.cross_note(used), "trace": tr}

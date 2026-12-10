@@ -160,8 +160,10 @@ def api_overview():
     resume_rag = next((r["id"] for r in built if r["id"] == build.ALL_ID), built[0]["id"] if built else None)
     return {"app_name": config.APP_NAME, **ov, "axes": config.AXES,
             "rags": rags, "resume_rag": resume_rag,
-            "building": [{"id": r["id"], "name": r["name"], **{k: build.status(r["id"]).get(k) for k in ("step", "progress", "message")}}
-                         for r in rags if build.PROGRESS.get(r["id"], {}).get("status") == "building"],
+            "building": [{"id": r["id"], "name": r["name"], **{k: build.status(r["id"]).get(k) for k in ("step", "progress", "message", "command", "trace")}}
+                         for r in rags if build.PROGRESS.get(r["id"], {}).get("status") == "building"
+                         or (build.PROGRESS.get(r["id"], {}).get("status") == "built"
+                             and build.PROGRESS.get(r["id"], {}).get("step") not in ("완료", "", None))],
             "sources": _sources_view(), "scale": _scale(), "share": share.public_view()}
 
 

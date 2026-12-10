@@ -280,7 +280,6 @@
     background-color var(--oml-t-fast) var(--oml-ease),
     border-color var(--oml-t-fast) var(--oml-ease),
     color var(--oml-t-fast) var(--oml-ease),
-    box-shadow var(--oml-t-fast) var(--oml-ease),
     transform var(--oml-t-fast) var(--oml-ease);
 }
 .oml-btn:hover { background: var(--oml-surface-3); border-color: var(--oml-line-3); }
@@ -337,7 +336,7 @@
   background: var(--oml-surface-2);
   border: 1px solid var(--oml-line-2);
   border-radius: var(--oml-r-2);
-  transition: border-color var(--oml-t-fast) var(--oml-ease), box-shadow var(--oml-t-fast) var(--oml-ease);
+  transition: border-color var(--oml-t-fast) var(--oml-ease);
 }
 .oml-input { height: 40px; }
 .oml-textarea { min-height: 96px; resize: vertical; line-height: var(--oml-lh-read); }
@@ -1013,7 +1012,8 @@
     --_fold: translateX(-28px) scale(.96, .5);
     position: absolute;
     z-index: 2;
-    top: -10px;
+    /* --_shift: 레일에서 앞 카드와 겹칠 때 화면이 넣는 아래로 민 거리 */
+    top: calc(-10px + var(--_shift, 0px));
     left: calc(100% + var(--_pad) + var(--_gap));
     width: var(--_rail);
     max-width: none;
@@ -1022,15 +1022,19 @@
   .oml-suggest-card::before {
     left: auto;
     right: 100%;
-    top: 24px;
+    top: calc(24px - var(--_shift, 0px));
     width: calc(var(--_pad) + var(--_gap));
-    height: 1px;
-    background: var(--oml-line-3);
+    height: calc(var(--_shift, 0px) + 1px);
+    /* 줄 끝에서 가로로 나와, 밀린 만큼 세로로 내려가 카드에 닿는 꺾은선(밀리지 않으면 가로 한 줄) */
+    background:
+      linear-gradient(var(--oml-line-3), var(--oml-line-3)) left top / calc(100% - 11px) 1px no-repeat,
+      linear-gradient(var(--oml-line-3), var(--oml-line-3)) right 10px top / 1px 100% no-repeat,
+      linear-gradient(var(--oml-line-3), var(--oml-line-3)) right bottom / 10px 1px no-repeat;
   }
   .oml-suggest-card::after {
     content: "";
     position: absolute;
-    top: 22px;
+    top: calc(22px - var(--_shift, 0px));
     left: calc(-1 * (var(--_pad) + var(--_gap)) - 2px);
     width: 5px;
     height: 5px;

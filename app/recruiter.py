@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from . import brand, config, llm, ragview, redact, share, strengths
+from . import brand, config, llm, ragview, redact, share, strengths, trace
 from .extract import MAX_TEXT, MAX_UPLOAD, extract_text
 
 app = FastAPI(title="One More Line · 채용 담당자 웹", docs_url=None, redoc_url=None, openapi_url=None)
@@ -166,6 +166,7 @@ def context(sid: str, turn: int, aff: str = Depends(auth)):
 def interview(request: Request, aff: str = Depends(auth)):
     home = _home()
     _spend(aff)
+    tr = trace.begin()
     st = strengths.load(home)
     scenes = [s for axis in config.AXES for s in (st.get(axis) or [])[:2]]
     if not scenes:
@@ -189,7 +190,7 @@ def interview(request: Request, aff: str = Depends(auth)):
         if isinstance(q.get("question"), str) and q["question"].strip():
             out.append({"question": q["question"].strip()[:200], "basis": str(q.get("basis") or "")[:200], "source": src})
     share.log_access(aff, "면접 질문", "면접 질문 3개 뽑기", bool(out), _ip(request))
-    return {"questions": out, "remaining": share.remaining(aff)}
+    return {"questions": out, "remaining": share.remaining(aff), "trace": tr}
 
 
 # ---------- 우리 회사와 맞는지 보기 ----------
@@ -197,6 +198,7 @@ def interview(request: Request, aff: str = Depends(auth)):
 @app.post("/api/fit")
 async def fit(request: Request, text: str = Form(""), file: UploadFile | None = File(None),
               aff: str = Depends(auth)):
+    trace.begin()
     home = _home()
     doc = (text or "")[:MAX_TEXT]
     if file is not None and file.filename:
@@ -254,4 +256,4 @@ async def fit(request: Request, text: str = Form(""), file: UploadFile | None = 
                       "note": note or ("" if picks else "면접에서 확인할 항목으로 표시했습니다."),
                       "sources": [dict(ragview.public_scene(h), n=k + 1) for k, h in enumerate(picks)]})
     share.log_access(aff, "공고 맞춤", "요구 항목: " + ", ".join(reqs), any(i["count"] for i in items), _ip(request))
-    return {"items": items, "remaining": share.remaining(aff)}
+    return {"items": items, "remaining": share.remaining(aff), "trace": trace.current() or []}

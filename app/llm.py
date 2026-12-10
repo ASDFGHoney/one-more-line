@@ -9,7 +9,9 @@ import time
 
 from openai import OpenAI
 
-from . import config  # noqa: F401  (.env를 읽는다)
+from . import config, trace  # noqa: F401  (.env를 읽는다)
+
+_ROLE = {config.MODEL_ANSWER: "답변", config.MODEL_JUDGE: "판정", config.MODEL_WRITE: "문장"}
 
 _client: OpenAI | None = None
 _lock = threading.Lock()
@@ -89,6 +91,7 @@ def chat(model: str, system: str, user: str, max_tokens: int = 800, temperature:
             s["in"] += r.usage.prompt_tokens or 0
             s["out"] += r.usage.completion_tokens or 0
         s["ms"] += int((time.time() - t0) * 1000)
+    trace.qwen(trace.take_label(_ROLE.get(model, "호출")), model, time.time() - t0)
     return r.choices[0].message.content or ""
 
 
