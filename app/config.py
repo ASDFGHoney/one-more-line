@@ -31,8 +31,26 @@ APPLICANT_PORT = int(os.environ.get("APPLICANT_PORT", "8710"))
 RECRUITER_HOST = "127.0.0.1"              # 밖으로는 cloudflared 터널만 이 포트를 연다
 RECRUITER_PORT = int(os.environ.get("RECRUITER_PORT", "8720"))
 
+# 아이콘으로 연 앱은 PATH가 /usr/bin:/bin뿐이다. 앱이 받아 둔 도구 폴더와 흔한 설치 폴더를 뒤에 더한다.
+_extra = [str(SHARE_ROOT / "bin"), "/opt/homebrew/bin", "/usr/local/bin",
+          str(Path.home() / ".local" / "bin"), str(Path.home() / ".cargo" / "bin")]
+_path = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+os.environ["PATH"] = os.pathsep.join(_path + [p for p in _extra if p not in _path])
+
 WOMBAT_CATALOG = Path(os.environ.get("WOMBAT_DATA_DIR", "~/.wombat")).expanduser() / "catalog.sqlite3"
-AUTORAG_BIN = os.environ.get("AUTORAG_BIN", "/opt/homebrew/bin/autorag")  # venv의 pip autorag와 이름이 겹친다
+
+
+def _autorag_bin() -> str:
+    """AutoRAG Agent CLI(@autorag/librarian). 같은 이름의 다른 프로그램과 겹칠 수 있어 흔한 설치 자리를 먼저 본다."""
+    if os.environ.get("AUTORAG_BIN"):
+        return os.environ["AUTORAG_BIN"]
+    for c in ("/opt/homebrew/bin/autorag", "/usr/local/bin/autorag"):
+        if os.access(c, os.X_OK):
+            return c
+    return "/opt/homebrew/bin/autorag"
+
+
+AUTORAG_BIN = _autorag_bin()
 
 # Qwen 모델 역할
 MODEL_ANSWER = "qwen3.7-plus"    # 채용 담당자 답변, 공고 요구 항목 뽑기

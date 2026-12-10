@@ -19,7 +19,7 @@ import time
 import urllib.request
 from datetime import datetime
 
-from . import config
+from . import config, tools
 
 TUNNEL_PID = config.STATE_DIR / "tunnel.pid"
 TUNNEL_LOG = config.STATE_DIR / "tunnel.log"
@@ -208,9 +208,9 @@ def _spawn(via: str) -> subprocess.Popen:
     """채용 담당자 포트만 연다. 서버를 다시 띄워도 주소가 유지되게 따로 떼어 띄운다."""
     target = f"{config.RECRUITER_HOST}:{config.RECRUITER_PORT}"
     if via == "cloudflared":
-        cmd = ["cloudflared", "tunnel", "--no-autoupdate", "--url", f"http://{target}"]
-    else:
-        cmd = ["ssh", "-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30",
+        cmd = [tools.cloudflared() or "cloudflared", "tunnel", "--no-autoupdate", "--url", f"http://{target}"]
+    else:                                                   # 처음 붙을 때도 묻지 않고(accept-new, BatchMode) 간다
+        cmd = [tools.ssh() or "ssh", "-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30",
                "-o", "ExitOnForwardFailure=yes", "-o", "BatchMode=yes",
                "-R", f"80:{target}", "nokey@localhost.run"]
     with open(TUNNEL_LOG, "w", encoding="utf-8") as log:
@@ -265,7 +265,8 @@ def _run_tunnel(gen: int) -> None:
     """cloudflared를 최대 3번(대기 10초·20초) 시도하고, 모두 실패하거나 받은 주소가 열리지 않으면
     localhost.run으로 넘어간다."""
     waits, quota, blocked = (10, 20), False, False
-    for i in range(3):
+    have = bool(tools.cloudflared())                        # 없으면 앱이 뒤에서 받는 중이다 → 이번에는 ssh로 연다
+    for i in range(3 if have else 0):
         _set_meta(via="cloudflared", phase="trying", attempt=i + 1)
         got = _try("cloudflared", gen)
         if got == "up":
@@ -284,17 +285,21 @@ def _run_tunnel(gen: int) -> None:
             time.sleep(waits[i])
             if gen != _gen:
                 return
-    _set_meta(via="localhost.run", phase="retry",
-              error=("Cloudflare 터널 주소가 열리지 않아" if blocked else "Cloudflare 터널이 계속 실패해")
-              + " localhost.run으로 바꿔 시도합니다.")
+    if have:
+        _set_meta(via="localhost.run", phase="retry",
+                  error=("Cloudflare 터널 주소가 열리지 않아" if blocked else "Cloudflare 터널이 계속 실패해")
+                  + " localhost.run으로 바꿔 시도합니다.")
+    else:
+        _set_meta(via="localhost.run", phase="trying", attempt=1)
     if _try("localhost.run", gen) == "up":
         _set_meta(via="localhost.run", phase="up")
         return
     if gen == _gen:
-        why = ("Cloudflare 터널 주소가 열리지 않았고" if blocked else
-               "Cloudflare 임시 터널 발급 한도(429)가 풀리지 않았고" if quota else "cloudflared가 연결되지 않았고")
+        why = ("" if not have else "Cloudflare 터널 주소가 열리지 않았고 " if blocked else
+               "Cloudflare 임시 터널 발급 한도(429)가 풀리지 않았고 " if quota else "cloudflared가 연결되지 않았고 ")
         _set_meta(via="localhost.run", phase="error",
-                  error=f"{why} localhost.run도 연결되지 않았습니다. 잠시 뒤 공개를 다시 시작하거나 네트워크를 바꿔 주세요.")
+                  error=f"{why}localhost.run{'도' if have else '에'} 연결되지 않았습니다. "
+                        "잠시 뒤 공개를 다시 시작하거나 네트워크를 바꿔 주세요.")
 
 
 def start_tunnel() -> None:
@@ -303,12 +308,13 @@ def start_tunnel() -> None:
     busy = _meta().get("phase") in ("trying", "retry") and time.time() - TUNNEL_META.stat().st_mtime < 120
     if _tunnel_pid() or busy:  # 앱이 재시작돼 멈춘 옛 시도는 120초 뒤 무시한다
         return
-    if not shutil.which("cloudflared"):
-        raise FileNotFoundError("cloudflared")
+    tools.ensure_cloudflared(retry=True)                    # 없으면 뒤에서 받는다. 이번 공개는 기다리지 않는다
+    if not tools.cloudflared() and not tools.ssh():
+        raise FileNotFoundError("tunnel")
     _gen += 1
     TUNNEL_PID.unlink(missing_ok=True)  # 지난 시도의 찌꺼기를 치운다
     TUNNEL_LOG.write_text("", encoding="utf-8")
-    _set_meta(via="cloudflared", phase="trying", attempt=1)
+    _set_meta(via="cloudflared" if tools.cloudflared() else "localhost.run", phase="trying", attempt=1)
     threading.Thread(target=_run_tunnel, args=(_gen,), daemon=True).start()
 
 
@@ -360,4 +366,5 @@ def public_view() -> dict:
         "local_url": f"http://{config.RECRUITER_HOST}:{config.RECRUITER_PORT}",
         "public_url": url, "tunnel": state, "tunnel_error": err,
         "tunnel_via": _meta().get("via") if state != "off" else None,
+        "ready": tools.share_ready(),
     }

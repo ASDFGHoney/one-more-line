@@ -240,6 +240,10 @@ async function scanAll() {
     }
   }
   $('scanHead').textContent = '기록 찾기를 마쳤습니다';
+  try {                                                    // 링크 공개 준비는 앱이 뒤에서 해 둔다
+    const sr = (await api('GET', '/api/setup')).share;
+    if (sr) rows.append(h('div', {class: 'w-row fade'}, h('span', {class: 'nm'}, '링크 공개'), h('div', {class: 'body'}, h('div', {class: 'sb'}, sr.text))));
+  } catch (e) {}
   let inScene = false;
   if (cosmos) {
     try {
