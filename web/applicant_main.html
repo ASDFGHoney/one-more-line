@@ -49,6 +49,14 @@ input[type=checkbox]{accent-color:var(--oml-accent);width:16px;height:16px;margi
   .scale .oml-row{grid-template-columns:minmax(150px,220px) minmax(240px,320px) minmax(0,1fr) auto}
 }
 .scale-note{margin:0;font-size:var(--oml-fs-sm);color:var(--oml-text-3);max-width:70ch}
+/* 창이 좁아(앱 최소 너비 1024) 띠가 880px 아래로 줄면 설명을 숫자 아래 줄로 내린다. 칸이 한 글자 폭으로 찌그러지지 않게 */
+.scale{container:oml-scale / inline-size}
+@container oml-scale (max-width:880px){
+  .scale .oml-row{grid-template-columns:minmax(120px,200px) minmax(0,1fr) auto;grid-template-areas:"source big badge" ". sub sub";gap:4px var(--oml-sp-5)}
+}
+@container oml-scale (max-width:520px){
+  .scale .oml-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"source badge" "big big" "sub sub"}
+}
 
 .pagehead{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
 .pagehead h1{margin:2px 0 0;font-size:var(--oml-fs-xl);line-height:1.35;font-weight:600;letter-spacing:-.015em;color:var(--oml-text-1)}
@@ -696,6 +704,15 @@ function renderOthers() {
     loadSources();
   }}, '다시 가져오기');
   const items = arr(info.items);
+  // 문서 파일: 폴더 단위로 한 번에 켜고 끈다
+  const groups = S.tab === 'files' ? [...new Set(items.map(f => f.group).filter(Boolean))].sort() : [];
+  const folderBar = groups.length ? h('details', {}, h('summary', {}, '폴더 단위로 켜기 · 폴더 ' + groups.length + '곳'),
+    h('div', {class: 'items'}, groups.map(g => {
+      const ids = items.filter(f => f.group === g).map(f => f.id), onN = items.filter(f => f.group === g && f.public === true).length;
+      return h('div', {class: 'item' + (onN ? '' : ' off')},
+        h('label', {class: 'lb'}, h('input', {type: 'checkbox', checked: onN === ids.length, onchange: e => { ids.forEach(id => toggleIn(S.rule.files_on, id, e.target.checked)); if (e.target.checked) toggleIn(S.rule.sources, 'files', true); runQuery(); }}), '폴더 전체'),
+        h('div', {class: 'what'}, h('b', {}, g), h('span', {class: 'sub'}, '파일 ' + ids.length + '개 · 켜짐 ' + onN + '개')));
+    }))) : null;
   const list = !sinfo.connected ? h('div', {class: 'sub'}, '연결되지 않은 출처입니다. ' + (sinfo.detail || ''))
     : info.error ? h('div', {class: 'warn-t'}, info.error)
     : !items.length ? h('div', {class: 'sub'}, '가져온 기록이 없습니다.')
@@ -713,9 +730,9 @@ function renderOthers() {
     }));
   clear(box, h('div', {class: 'sec-t'}, '다른 출처의 기록'),
     h('div', {class: 'otop'}, tabs, col),
-    S.tab === 'files' ? h('div', {class: 'caution'}, '문서 파일은 기본으로 공개하지 않습니다. 여기서 켠 파일만 가림(키·토큰, 연락처, 경로, 타인 이름)을 거쳐 공개 RAG에 들어갑니다. AutoRAG가 PDF·PPT·엑셀·한글 문서를 읽었습니다.') :
+    S.tab === 'files' ? h('div', {class: 'caution'}, '문서 파일은 기본으로 공개하지 않습니다. 여기서 켠 파일만 가림(키·토큰, 연락처, 경로, 타인 이름)을 거쳐 공개 RAG에 들어갑니다. AutoRAG가 PDF·PPT·엑셀·한글 문서를 읽었습니다. ' + (sinfo.detail || '')) :
     S.tab !== 'github' ? h('div', {class: 'caution'}, '채용 담당자에게는 아래 문장과 배지만 보입니다. 메일 본문과 주소 목록은 나가지 않습니다.') : null,
-    list);
+    folderBar, list);
 }
 
 // ---------- 열람 기록 ----------
