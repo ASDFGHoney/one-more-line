@@ -89,10 +89,41 @@ def set_rag(rag_id: str, **fields) -> dict:
         return rags[rag_id]
 
 
+_recovered = False
+
+
+def _recover_interrupted() -> None:
+    """서버가 RAG를 만드는 도중에 내려갔다가 다시 뜬 경우를 바로잡는다(프로세스마다 한 번).
+    'building'으로 저장돼 있는데 실제로 돌고 있지 않은 RAG를 다시 만들고, 처음 실행 때 뒤따라 만들 예정이던
+    기본 RAG가 한 번도 만들어지지 않았으면 이어서 만든다."""
+    global _recovered
+    with _lock:
+        if _recovered:
+            return
+        _recovered = True
+        rags = load_rags()
+        stale = [i for i, r in rags.items()
+                 if r.get("status") == "building" and PROGRESS.get(i, {}).get("status") != "building"]
+        if not stale:
+            return
+        pending = [i for i in (ALL_ID, PUBLIC_ID) if i in rags and i not in stale
+                   and rags[i].get("status") == "draft" and not rags[i].get("built_at")]
+        todo = sorted(stale + pending, key=lambda i: (i != ALL_ID, i != PUBLIC_ID))    # 내 기록 전체 → 공개용 기본 → 나머지
+        for i in todo:
+            _progress(i, status="building", step="기다리는 중", progress=0.0, message="차례를 기다리는 중", error=None)
+
+    def run():
+        for i in todo:
+            build(i)
+
+    threading.Thread(target=run, daemon=True).start()
+
+
 def ensure_defaults() -> None:
     """기본 RAG 두 개의 규칙을 마련한다(이미 있으면 그대로 둔다).
     - 내 기록 전체: 이 맥의 세션 전부 + 모든 출처. 지원자 앱 안에서만 쓰고 공개할 수 없다.
     - 공개용 기본: 모든 프로젝트. 프로젝트가 아닌 폴더(홈 폴더·봇 대화·개인 메모)는 꺼 둔다."""
+    _recover_interrupted()
     with _lock:
         rags = load_rags()
         if ALL_ID in rags and PUBLIC_ID in rags:
