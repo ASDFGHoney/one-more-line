@@ -465,6 +465,7 @@ function proposalCard(p, li){
     var tx = h('p', 'oml-suggest-card__text'); fill(tx, p.sentence); el.appendChild(tx);
   }
   if (p.why) el.appendChild(h('p', 'rs-why', '왜 이 줄에: ' + p.why));
+  if (p.note) el.appendChild(h('p', 'rs-why', p.note));
   var evs = p.evidence || [];
   if (evs.length) {
     el.appendChild(evRow(evs[0]));
