@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One More Line · 데이터와 공개 필터</title>
 <link rel="preload" href="/brand/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<!-- 첫 그림부터 앱 바탕색으로 시작한다(theme.css를 기다리지 않는다). 오프닝을 틀 창이면 오프닝과 같은 어두운 바탕에서 시작하고,
+     본화면은 데이터가 와서 다 그려질 때까지 감춰 둔다. 오프닝 겹은 그 위에서 투명해지며 걷힌다. -->
+<style>html{background:#1B1D22;color:#D8DBE2}html.oml-boot{background:#04060d!important}html.oml-boot .shell{visibility:hidden}</style>
+<script>try{if(!sessionStorage.omlOpened)document.documentElement.classList.add('oml-boot')}catch(e){}</script>
 <style>
 /* 이 화면의 배치와 색은 모두 theme.css의 --oml-* 토큰만 쓴다. */
 *{box-sizing:border-box}
@@ -842,17 +846,36 @@ function renderShare() {
 
 // ---------- 평소 실행 오프닝 (DESIGN.md "오프닝을 붙이는 자리") ----------
 // 창을 처음 열 때 한 번만 돈다. 움직임 줄이기는 cosmos.js가 스스로 처리한다. 실패해도 화면을 막지 않는다.
-function playOpening() {
+// 오프닝은 문서가 열리자마자 건다(데이터를 기다리는 동안 빈 화면이 보이지 않게). 본화면이 데이터를 받아 다 그려지면
+// 겹 아래에 먼저 드러내고, 그다음에 오프닝을 끝내 겹이 본화면 위에서 투명해지며 걷히게 한다.
+let OPENING = null;
+function startOpening() {
+  const root = document.documentElement;
   try {
-    if (window.__cosmosFailed || !window.OneMoreLineCosmos || sessionStorage.omlOpened) return;
+    if (!root.classList.contains('oml-boot')) return;
+    if (window.__cosmosFailed || !window.OneMoreLineCosmos) { root.classList.remove('oml-boot'); return; }
     sessionStorage.omlOpened = '1';
-    const c = window.OneMoreLineCosmos.mount(document.body, {mode: 'open'});
-    const done = () => { try { c.destroy(); } catch (e) { /* 무시 */ } };
-    const n = S.ov && S.ov.total && S.ov.total.sessions;
-    Promise.resolve(c.finish(n ? {status: '세션 ' + Number(n).toLocaleString() + '개가 이 맥에 쌓여 있었습니다'} : {})).then(done, done);
-    setTimeout(done, 7000);
-  } catch (e) { /* 오프닝이 실패해도 화면은 그대로 쓴다 */ }
+    OPENING = window.OneMoreLineCosmos.mount(document.body, {mode: 'open'});
+  } catch (e) { OPENING = null; root.classList.remove('oml-boot'); }   // 오프닝이 실패해도 화면은 그대로 쓴다
 }
+function revealApp() {
+  const root = document.documentElement, c = OPENING;
+  OPENING = null;
+  if (!c) { root.classList.remove('oml-boot'); return; }
+  let ended = false;
+  const done = () => { if (ended) return; ended = true; root.classList.remove('oml-boot'); try { c.destroy(); } catch (e) { /* 무시 */ } };
+  const raf2 = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
+  raf2(() => {
+    root.classList.remove('oml-boot');                 // 본화면을 겹 아래에 먼저 그린다
+    raf2(() => {
+      const n = S.ov && S.ov.total && S.ov.total.sessions;
+      try { Promise.resolve(c.finish(n ? {status: '세션 ' + Number(n).toLocaleString() + '개가 이 맥에 쌓여 있었습니다'} : {})).then(done, done); }
+      catch (e) { done(); }
+    });
+  });
+  setTimeout(done, 7000);
+}
+startOpening();
 
 // ---------- 시작 ----------
 function renderAll() { renderNav(); renderSummary(); renderFilters(); renderTable(); renderOthers(); }
@@ -880,10 +903,10 @@ async function init() {
   }
   renderStrips();
   if (building().length) watch();
-  playOpening();
+  revealApp();
   loadAccess(); setInterval(loadAccess, 10000);
 }
-init();
+init().catch(() => {}).then(() => { if (OPENING || document.documentElement.classList.contains('oml-boot')) revealApp(); });
 </script>
 </body>
 </html>

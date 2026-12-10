@@ -92,7 +92,9 @@ def main() -> None:
     import webview
     webview.settings["ALLOW_DOWNLOADS"] = True
     brand_process()
-    win = webview.create_window(NAME, URL, width=1440, height=960, min_size=(1024, 700), js_api=Api())
+    # 창 바탕은 오프닝과 같은 어두운 색으로 둔다(문서가 그려지기 전에 흰 면이 보이지 않게).
+    win = webview.create_window(NAME, URL, width=1440, height=960, min_size=(1024, 700), js_api=Api(),
+                                background_color="#04060D")
     win.events.loaded += lambda: win.evaluate_js(HOOK)
     webview.start()
 
