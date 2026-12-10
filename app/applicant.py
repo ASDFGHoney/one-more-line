@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import secrets
 import threading
 from urllib.parse import quote
 
@@ -14,11 +15,12 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from pydantic import BaseModel
 
 from .extract import MAX_TEXT
-from . import brand, build, catalog, config, ragview, redact, resume, resume_find, setup, share, sources
+from . import brand, build, catalog, config, invites, ragview, redact, resume, resume_find, setup, share, sources
 
 app = FastAPI(title="One More Line · 지원자 앱", docs_url=None, redoc_url=None, openapi_url=None)
 WEB = config.REPO / "web"
 app.include_router(brand.router)
+app.include_router(invites.router)                 # 초대 링크 만들기·목록·끊기(이 맥에서만)
 _ALLOWED_HOSTS = {f"127.0.0.1:{config.APPLICANT_PORT}", f"localhost:{config.APPLICANT_PORT}"}
 _red_cache: dict[str, int] = {}
 _plain_redactor = redact.Redactor()
@@ -94,6 +96,11 @@ def api_setup_reset():
 @app.get("/resume")
 def page_resume():
     return FileResponse(WEB / "applicant_resume.html")
+
+
+@app.get("/share")
+def page_share():
+    return FileResponse(WEB / "applicant_share.html")
 
 
 # ---------- 개요 ----------
@@ -289,7 +296,7 @@ def api_source_collect(source: str):
 
 class ShareIn(BaseModel):
     rag_id: str
-    password: str
+    password: str = ""               # 비워 두면 초대 링크만으로 입장한다("비밀번호도 요구하기" 끔)
     display_name: str = "지원자"
     role_line: str = "개발 인턴 지원"
     tunnel: bool = True
@@ -307,9 +314,10 @@ def api_share_post(body: ShareIn):
         raise HTTPException(400, "먼저 필터된 RAG를 만들어 주세요.")
     if rag.get("private"):
         raise HTTPException(400, "'내 기록 전체'는 지원자 앱 안에서만 씁니다. 공개할 RAG를 골라 주세요.")
-    if len(body.password) < 8:
+    if body.password and len(body.password) < 8:
         raise HTTPException(400, "비밀번호는 8자 이상으로 정해 주세요.")
-    share.start(body.rag_id, rag["name"], body.password, body.display_name, body.role_line)
+    share.start(body.rag_id, rag["name"], body.password or secrets.token_urlsafe(24), body.display_name, body.role_line)
+    invites.set_require_password(bool(body.password))
     if body.tunnel:
         try:
             share.start_tunnel()

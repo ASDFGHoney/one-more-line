@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from . import brand, config, llm, ragview, redact, share, strengths, trace
+from . import brand, config, invites, llm, ragview, redact, share, strengths, trace
 from .extract import MAX_TEXT, MAX_UPLOAD, extract_text
 
 app = FastAPI(title="One More Line · 채용 담당자 웹", docs_url=None, redoc_url=None, openapi_url=None)
@@ -57,13 +57,18 @@ def _home():
 def auth(request: Request) -> str:
     """통과하면 소속을 돌려준다. 통과 전에는 아무 데이터도 주지 않는다."""
     h = request.headers.get("authorization", "")
-    aff = share.check_token(h[7:].strip()) if h.lower().startswith("bearer ") else None
+    tok = h[7:].strip() if h.lower().startswith("bearer ") else ""
+    aff = invites.check_session(tok, _ip(request))          # 초대 링크로 받은 입장 토큰(링크를 끊으면 바로 막힌다)
+    if not aff and not invites.exists():                    # 초대 링크를 쓰기 전의 비밀번호 공개
+        aff = share.check_token(tok)
     if not aff:
-        raise HTTPException(401, "비밀번호와 소속으로 먼저 입장해 주세요.")
+        raise HTTPException(401, invites.CLOSED if invites.exists() else "비밀번호와 소속으로 먼저 입장해 주세요.")
     return aff
 
 
 def _spend(aff: str) -> None:
+    if invites.spend(aff):                                  # 초대 링크: 링크별 한도, 분당 제한, 하루 합계
+        return
     if share.remaining(aff) <= 0:
         raise HTTPException(429, f"이 소속으로 물을 수 있는 질문 {config.QUESTION_LIMIT}개를 모두 썼습니다.")
     if share.total_used() >= TOTAL_CAP:
@@ -78,12 +83,14 @@ def page():
 @app.get("/api/hello")
 def hello():
     d = share.load()
-    return {"open": bool(d.get("active") and d.get("rag_id"))}
+    return {"open": bool(d.get("active") and d.get("rag_id")),
+            "mode": "invite" if invites.exists() else "password", "password": invites.require_password()}
 
 
 class EnterIn(BaseModel):
     password: str = ""
     affiliation: str = ""
+    key: str = ""                    # 초대 링크의 토큰(주소의 # 뒤)
 
 
 def _scope(aff: str) -> dict:
@@ -96,7 +103,7 @@ def _scope(aff: str) -> dict:
         "applicant": d.get("display_name", "지원자"), "role_line": d.get("role_line", ""), "affiliation": aff,
         "sessions": st.get("sessions", 0), "projects": st.get("projects", 0),
         "date_from": st.get("date_from", ""), "date_to": st.get("date_to", ""),
-        "remaining": share.remaining(aff), "suggested": strengths.suggested(home),
+        "remaining": invites.remaining(aff), "suggested": strengths.suggested(home),
         "by_source": [{"id": k, "label": config.SOURCE_LABELS.get(k, k), "count": v,
                        "badge": config.GRADE_BADGES.get(grades.get(k, "C"), f"{grades.get(k)} · 서명 확인 여부에 따라")}
                       for k, v in by.items() if v],
@@ -106,6 +113,11 @@ def _scope(aff: str) -> dict:
 @app.post("/api/enter")
 def enter(body: EnterIn, request: Request):
     ip = _ip(request)
+    if body.key or invites.exists():                        # 초대 링크로만 들어온다(비밀번호만으로는 들어올 수 없다)
+        who = invites.enter(body.key, body.password, ip)
+        _home()
+        invites.log_access(who, "입장", "", None, ip)
+        return {"token": invites.make_session(who), "scope": _scope(who)}
     now = time.time()
     _fails[ip] = [t for t in _fails[ip] if now - t < 600]
     if len(_fails[ip]) >= 8:
@@ -116,9 +128,9 @@ def enter(body: EnterIn, request: Request):
     _home()
     if not share.verify_password(body.password[:200]):
         _fails[ip].append(now)
-        share.log_access(aff, "거부", "", None, ip)
+        invites.log_access(aff, "거부", "", None, ip)
         raise HTTPException(401, "비밀번호가 맞지 않습니다.")
-    share.log_access(aff, "입장", "", None, ip)
+    invites.log_access(aff, "입장", "", None, ip)
     return {"token": share.make_token(aff), "scope": _scope(aff)}
 
 
@@ -148,8 +160,8 @@ def ask(body: AskIn, request: Request, aff: str = Depends(auth)):
         out = answer(home, q)
     except Exception:
         raise HTTPException(502, "답을 만드는 데 실패했습니다. 잠시 뒤 다시 물어봐 주세요.")
-    share.log_access(aff, "질문", q, out["found"], _ip(request))
-    return {**out, "remaining": share.remaining(aff), "elapsed": round(time.time() - t0, 1)}
+    invites.log_access(aff, "질문", q, out["found"], _ip(request))
+    return {**out, "remaining": invites.remaining(aff), "elapsed": round(time.time() - t0, 1)}
 
 
 @app.get("/api/context")
@@ -189,8 +201,8 @@ def interview(request: Request, aff: str = Depends(auth)):
             src = None
         if isinstance(q.get("question"), str) and q["question"].strip():
             out.append({"question": q["question"].strip()[:200], "basis": str(q.get("basis") or "")[:200], "source": src})
-    share.log_access(aff, "면접 질문", "면접 질문 3개 뽑기", bool(out), _ip(request))
-    return {"questions": out, "remaining": share.remaining(aff), "trace": tr}
+    invites.log_access(aff, "면접 질문", "면접 질문 3개 뽑기", bool(out), _ip(request))
+    return {"questions": out, "remaining": invites.remaining(aff), "trace": tr}
 
 
 # ---------- 우리 회사와 맞는지 보기 ----------
@@ -255,5 +267,5 @@ async def fit(request: Request, text: str = Form(""), file: UploadFile | None = 
         items.append({"requirement": r, "count": len(picks),
                       "note": note or ("" if picks else "면접에서 확인할 항목으로 표시했습니다."),
                       "sources": [dict(ragview.public_scene(h), n=k + 1) for k, h in enumerate(picks)]})
-    share.log_access(aff, "공고 맞춤", "요구 항목: " + ", ".join(reqs), any(i["count"] for i in items), _ip(request))
-    return {"items": items, "remaining": share.remaining(aff), "trace": trace.current() or []}
+    invites.log_access(aff, "공고 맞춤", "요구 항목: " + ", ".join(reqs), any(i["count"] for i in items), _ip(request))
+    return {"items": items, "remaining": invites.remaining(aff), "trace": trace.current() or []}
