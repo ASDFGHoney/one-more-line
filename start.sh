@@ -81,7 +81,18 @@ opt() { # 이름 안내
   if command -v "$1" >/dev/null 2>&1; then ok "$1"; else miss "$1 없음: $2 (나머지는 정상 동작)"; fi
 }
 opt gh          "GitHub 출처를 건너뜁니다. brew install gh"
-opt mailcrawl   "메일 출처를 건너뜁니다. npm install -g @nomadamas/mailcrawl"
+# 메일 읽기 도구: 이 맥에 없고 Apple Mail 보관함이 있으면 앱 폴더에 고정한 버전을 받는다
+MC="$SHARE/sources/mail/npm"
+if command -v mailcrawl >/dev/null 2>&1 || [[ -x "$MC/node_modules/.bin/mailcrawl" ]]; then
+  ok "mailcrawl"
+elif [[ -d "$HOME/Library/Mail" ]] && command -v npm >/dev/null 2>&1; then
+  echo "  [준비] 메일 읽기 도구를 앱 폴더에 받습니다(1분쯤 걸립니다)."
+  mkdir -p "$MC"
+  if npm install --no-audit --no-fund --prefix "$MC" "@nomadamas/mailcrawl@0.3.3" >/dev/null 2>&1; then ok "mailcrawl"
+  else miss "메일 읽기 도구를 받지 못해 메일 출처를 건너뜁니다. (나머지는 정상 동작)"; fi
+else
+  miss "mailcrawl 없음: 메일 출처를 건너뜁니다. (나머지는 정상 동작)"
+fi
 echo "  [안내] 링크 공개에 쓰는 터널 도구는 앱이 스스로 마련합니다."
 
 if [[ $fail == 1 ]]; then echo "필수 도구를 설치한 뒤 다시 실행하세요."; exit 1; fi
